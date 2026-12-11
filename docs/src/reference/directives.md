@@ -4,6 +4,8 @@ tags: directive, reference
 
 # Directives
 
+Run `cj --directives` or `cj -d` to list directives. Add a directive name, as in `cj -d if-not`, to read its usage and examples. The `@` prefix is optional.
+
 Directives only exist to save time. They are optional and not needed to run tasks.
 
 Directive names begin with `@`.  Some accept arguments, in which case the arguments are names, paths, or user-facing text. Directives have no options.
@@ -705,6 +707,10 @@ and prerelease identifier are interpolated before validation.
 
 `@release name` removes the prerelease part.
 
+<a id="version-bump-rules"></a>
+
+### Version bump rules
+
 Each version can be bumped at most once per invocation. Bump state is shared
 with sequential `@task` calls. Tasks reached through `@await` are isolated and
 cannot use version bump directives.
@@ -897,6 +903,4 @@ cli:
   @selfhelp
 ```
 
-Prints the same output as `cj help <current-task>`, then stops the current task successfully. `@selfhelp` takes no arguments.
-
-The purpose of this directive is to serve as an indicator that there are no commands in this task, useful if it is just a container for subtasks. It is the closest thing to a 
+Prints the task help for the current task, then stops the current task successfully. `@selfhelp` takes no arguments. Use it in a task that serves as a container for subtasks.

@@ -1,8 +1,48 @@
 mod common;
 
-use common::{assert_success, run_cj, temp_path};
+use common::{assert_failure_contains, assert_success, run_cj, temp_path};
 use std::fs;
 use std::path::Path;
+
+#[test]
+fn directive_help_covers_the_directive_list_without_a_taskfile() {
+    let dir = temp_path("directive-help");
+    fs::create_dir_all(&dir).expect("mkdir");
+
+    let listing = assert_success(&run_cj(&dir, &["--directives"]));
+    assert_eq!(assert_success(&run_cj(&dir, &["-d"])), listing);
+    for line in listing.lines().skip(1) {
+        let name = line.split_whitespace().next().expect("directive name");
+        let topic = name.trim_start_matches('@').trim_end_matches(':');
+        let help = assert_success(&run_cj(&dir, &["--directives", topic]));
+        assert_eq!(help.lines().next(), Some(name));
+        assert!(!help[name.len()..].trim().is_empty(), "{name}");
+        assert!(!help.contains("```"), "{name}");
+        assert!(!help.contains("<a id="), "{name}");
+    }
+
+    let condition = assert_success(&run_cj(&dir, &["-d", "@if-not"]));
+    assert!(condition.contains("    @if-not $SKIP_TESTS"));
+    let bump = assert_success(&run_cj(&dir, &["-d", "patch"]));
+    assert!(bump.contains("Each version can be bumped at most once per invocation."));
+    assert_failure_contains(&run_cj(&dir, &["-d", "@unknown"]), "unknown directive");
+
+    assert_failure_contains(
+        &run_cj(&dir, &["--directives", "if", "set"]),
+        "usage: cj --directives [directive]",
+    );
+
+    fs::write(
+        dir.join("cjtasks"),
+        "patch:\n  @desc Patch this project\n  true\n",
+    )
+    .expect("write taskfile");
+    assert_eq!(assert_success(&run_cj(&dir, &["-d", "patch"])), bump);
+    let task_help = assert_success(&run_cj(&dir, &["help", "patch"]));
+    assert!(task_help.contains("Patch this project"));
+
+    fs::remove_dir_all(dir).expect("cleanup");
+}
 
 fn write_help_taskfile(dir: &Path) {
     fs::write(

@@ -10,7 +10,8 @@ cj --auto
 cj -e
 cj --format [taskfile-or-directory]
 cj --run <line>
-cj --directives
+cj -d [directive]
+cj --directives [directive]
 cj --completions <bash|zsh|fish>
 cj --install-completions <bash|zsh|fish>
 cj --lsp
@@ -136,7 +137,7 @@ cj --install-completions zsh
 
 `cj --cli-help` prints CLI usage.
 
-`cj --directives` prints supported directives and a brief description for each one.
+`cj --directives` and `cj -d` list supported directives and their brief descriptions. Pass a directive name to read its full reference, for example `cj -d if-not` or `cj --directives @help:`.
 
 ## Language server
 

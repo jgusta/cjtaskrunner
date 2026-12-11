@@ -22,6 +22,45 @@ pub(crate) struct DirectiveInfo {
     pub(crate) arguments: ArgumentRule,
 }
 
+const DIRECTIVE_REFERENCE: &str = include_str!("../docs/src/reference/directives.md");
+
+impl DirectiveInfo {
+    pub(crate) fn usage(&self) -> Option<&'static str> {
+        reference_section(self.name.trim_end_matches(':'))
+    }
+
+    pub(crate) fn shares_version_bump_rules(&self) -> bool {
+        matches!(self.arguments, VersionBump | PreBump)
+    }
+}
+
+pub(crate) fn version_bump_rules() -> Option<&'static str> {
+    reference_section("version-bump-rules")
+}
+
+// Consecutive reference anchors share the next heading and its body.
+fn reference_section(anchor: &str) -> Option<&'static str> {
+    let anchor = format!("\n<a id=\"{anchor}\"></a>\n");
+    let (_, after_anchor) = DIRECTIVE_REFERENCE.split_once(&anchor)?;
+    let (_, heading_and_body) = after_anchor.split_once("\n### ")?;
+    let (_, body) = heading_and_body.split_once('\n')?;
+    let end = body
+        .match_indices('\n')
+        .find(|(index, _)| {
+            let next_line = &body[index + 1..];
+            next_line.starts_with("<a id=") || next_line.starts_with("## ")
+        })
+        .map_or(body.len(), |(index, _)| index);
+    Some(body[..end].trim())
+}
+
+pub(crate) fn directive_help_topic(topic: &str) -> Option<&'static DirectiveInfo> {
+    let name = topic.strip_prefix('@').unwrap_or(topic);
+    DIRECTIVES
+        .iter()
+        .find(|directive| directive.name == name || directive.name.strip_suffix(':') == Some(name))
+}
+
 macro_rules! directives {
     ($(($name:literal, $description:literal, $arguments:expr)),+ $(,)?) => {
         pub(crate) const DIRECTIVES: &[DirectiveInfo] = &[

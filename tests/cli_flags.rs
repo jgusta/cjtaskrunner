@@ -91,13 +91,11 @@ fn version_flag_works_without_a_taskfile_and_rejects_arguments() {
 }
 
 #[test]
-fn removed_default_flags_do_not_run_a_task() {
-    let dir = temp_path("removed-default-flags");
+fn removed_default_flag_does_not_run_a_task() {
+    let dir = temp_path("removed-default-flag");
     fs::create_dir_all(&dir).expect("mkdir");
     fs::write(dir.join("cjtasks"), "default:\n  @success\n").expect("taskfile");
-    for flag in ["--default", "-d"] {
-        assert_failure(&run_cj(&dir, &[flag]));
-    }
+    assert_failure(&run_cj(&dir, &["--default"]));
     assert_success(&run_cj(&dir, &["default"]));
     fs::remove_dir_all(dir).expect("cleanup");
 }

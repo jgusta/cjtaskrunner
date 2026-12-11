@@ -5,7 +5,7 @@ use std::process::Command;
 
 use crate::ansi::{paint, Style};
 use crate::command_text::split_words;
-use crate::directive_info::DIRECTIVES;
+use crate::directive_info::{directive_help_topic, version_bump_rules, DIRECTIVES};
 use crate::environment::build_effective_env;
 use crate::formatter::format_taskfile_source;
 use crate::help_output::{format_task_help, format_task_listing, format_top_help};
@@ -38,9 +38,11 @@ pub(crate) fn run_cli_from_cwd(args: &[String], cwd: &Path) -> CjResult<i32> {
         return Ok(0);
     }
 
-    if args.first().is_some_and(|arg| arg == "--directives") {
-        print_directives();
-        return Ok(0);
+    if let Some(flag) = args
+        .first()
+        .filter(|arg| matches!(arg.as_str(), "-d" | "--directives"))
+    {
+        return run_directives(flag, &args[1..]);
     }
 
     if args.first().is_some_and(|arg| arg == "--init") {
@@ -82,8 +84,7 @@ pub(crate) fn run_cli_from_cwd(args: &[String], cwd: &Path) -> CjResult<i32> {
     }
 
     if args.first().is_some_and(|arg| arg == "help") {
-        let (task_file, section) = resolve_help_invocation(&args[1..], cwd)?;
-        return print_taskfile_help(&task_file, section.as_deref(), cwd);
+        return run_help(&args[1..], cwd);
     }
 
     let (task_file, task_name, arguments) = match resolve_invocation_from(args, cwd)? {
@@ -183,7 +184,7 @@ pub(crate) fn resolve_invocation_from(args: &[String], cwd: &Path) -> CjResult<I
 
 fn print_help() {
     println!(
-        "{}\n\n{}\n  cj\n  cj --help\n  cj --version\n  cj --cli-help\n  cj --directives\n  cj --init\n  cj --auto\n  cj -e\n  cj --run <line>\n  cj --lsp\n  cj help [section]\n  cj <task> [arguments...]\n  cj <taskfile-or-directory> <task> [arguments...]\n  cj --format [taskfile-or-directory]\n  cj --completions <bash|zsh|fish>\n  cj --install-completions <bash|zsh|fish>\n\nNo task name lists tasks in the detected taskfile.\nUse --init to create a taskfile.\nUse --auto to import tasks from common project task systems.\nUse -e to open the detected taskfile in $EDITOR.\nUse --run to execute one task line without requiring a taskfile.\nUse cj help to show taskfile help.",
+        "{}\n\n{}\n  cj\n  cj --help\n  cj --version\n  cj --cli-help\n  cj -d [directive]\n  cj --directives [directive]\n  cj --init\n  cj --auto\n  cj -e\n  cj --run <line>\n  cj --lsp\n  cj help [section]\n  cj <task> [arguments...]\n  cj <taskfile-or-directory> <task> [arguments...]\n  cj --format [taskfile-or-directory]\n  cj --completions <bash|zsh|fish>\n  cj --install-completions <bash|zsh|fish>\n\nNo task name lists tasks in the detected taskfile.\nUse --init to create a taskfile.\nUse --auto to import tasks from common project task systems.\nUse -e to open the detected taskfile in $EDITOR.\nUse --run to execute one task line without requiring a taskfile.\nUse cj help to show taskfile help.\nUse cj -d to list directives or cj -d <directive> to read their usage.",
         paint(
             format!("CJTaskrunner {}", env!("CARGO_PKG_VERSION")),
             Style::Header
@@ -341,7 +342,7 @@ _cj() {
   fi
 
   if [[ "$COMP_CWORD" -eq 1 ]]; then
-    COMPREPLY=( $(compgen -W "--help --cli-help --directives --init --auto -e --run --version --format --completions --install-completions help --lsp $(_cj_tasks)" -- "$cur") )
+    COMPREPLY=( $(compgen -W "--help --cli-help -d --directives --init --auto -e --run --version --format --completions --install-completions help --lsp $(_cj_tasks)" -- "$cur") )
     return 0
   fi
 
@@ -364,7 +365,7 @@ _cj_tasks() {
 
 _cj() {
   local -a commands shells tasks
-  commands=(--help --cli-help --directives --init --auto -e --run --version --format --completions --install-completions help --lsp)
+  commands=(--help --cli-help -d --directives --init --auto -e --run --version --format --completions --install-completions help --lsp)
   shells=(bash zsh fish)
   tasks=(${(f)"$(_cj_tasks)"})
 
@@ -422,7 +423,7 @@ complete -c cj -f -n '__fish_seen_subcommand_from help' -a '(__cj_tasks)' -d 'Ta
 
 complete -c cj -l help -d 'Show CLI help'
 complete -c cj -l cli-help -d 'Show CLI help'
-complete -c cj -l directives -d 'List directives'
+complete -c cj -s d -l directives -d 'List directives or show directive usage'
 complete -c cj -l init -d 'Create a cjtasks file'
 complete -c cj -l auto -d 'Import common project tasks'
 complete -c cj -s e -d 'Open taskfile in $EDITOR'
@@ -433,12 +434,60 @@ complete -c cj -l completions -f -a 'bash zsh fish' -d 'Print shell completions'
 complete -c cj -l install-completions -f -a 'bash zsh fish' -d 'Install shell completions'
 "#;
 
-fn resolve_help_invocation(args: &[String], cwd: &Path) -> CjResult<(PathBuf, Option<String>)> {
-    match args.len() {
-        0 => Ok((discover_task_file(cwd)?, None)),
-        1 => Ok((discover_task_file(cwd)?, Some(args[0].clone()))),
-        _ => Err(CjError::new("usage: cj help [section]")),
+fn run_help(args: &[String], cwd: &Path) -> CjResult<i32> {
+    let section = match args {
+        [] => None,
+        [section] => Some(section.as_str()),
+        _ => return Err(CjError::new("usage: cj help [section]")),
+    };
+    let task_file = discover_task_file(cwd)?;
+    print_taskfile_help(&task_file, section, cwd)
+}
+
+fn run_directives(flag: &str, args: &[String]) -> CjResult<i32> {
+    let topic = match args {
+        [] => {
+            print_directives();
+            return Ok(0);
+        }
+        [topic] => topic,
+        _ => return Err(CjError::new(format!("usage: cj {flag} [directive]"))),
+    };
+
+    let directive = directive_help_topic(topic).ok_or_else(|| {
+        CjError::new(format!(
+            "unknown directive '{topic}'; use cj {flag} to list directives"
+        ))
+    })?;
+    let usage = directive
+        .usage()
+        .ok_or_else(|| CjError::new(format!("missing reference for @{}", directive.name)))?;
+    println!(
+        "{}\n\n{}",
+        paint(format!("@{}", directive.name), Style::Directive),
+        format_directive_usage(usage)
+    );
+    if directive.shares_version_bump_rules() {
+        let rules =
+            version_bump_rules().ok_or_else(|| CjError::new("missing version bump rules"))?;
+        println!("\n{rules}");
     }
+    Ok(0)
+}
+
+fn format_directive_usage(usage: &str) -> String {
+    let mut in_example = false;
+    let mut lines = Vec::new();
+    for line in usage.lines() {
+        if line.starts_with("```") {
+            in_example = !in_example;
+        } else if in_example && !line.is_empty() {
+            lines.push(format!("  {line}"));
+        } else {
+            lines.push(line.strip_prefix("#### ").unwrap_or(line).to_owned());
+        }
+    }
+    lines.join("\n")
 }
 
 fn resolve_format_target(args: &[String], cwd: &Path) -> CjResult<PathBuf> {
