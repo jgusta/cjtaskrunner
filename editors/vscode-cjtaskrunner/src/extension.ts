@@ -1,6 +1,7 @@
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as vscode from "vscode";
+import { registerDirectiveReference } from "./directiveReference";
 import {
   lspConfigurationChanged,
   resolveConfiguredExecutablePath
@@ -102,7 +103,8 @@ export function activate(context: vscode.ExtensionContext): void {
     watcher.onDidCreate(refreshWorkspaceState),
     watcher.onDidDelete(refreshWorkspaceState),
     vscode.workspace.onDidChangeWorkspaceFolders(refreshWorkspaceState),
-    registerDocumentSymbols()
+    registerDocumentSymbols(),
+    registerDirectiveReference()
   );
 
   refreshWorkspaceState();

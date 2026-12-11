@@ -1,5 +1,5 @@
 @version cli 0.4.0
-@version extension 0.1.1
+@version extension 0.1.2
 @help:
   Maintainer tasks for CJTaskrunner.
 

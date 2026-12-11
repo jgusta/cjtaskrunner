@@ -2,7 +2,7 @@
   "name": "cjtaskrunner-vscode",
   "displayName": "CJTaskrunner",
   "description": "Taskfile language support and task runner view for CJTaskrunner.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "jgusta-dev",
   "private": false,
   "license": "MIT",
@@ -69,6 +69,10 @@
       ]
     },
     "commands": [
+      {
+        "command": "cjtaskrunner.directiveReference",
+        "title": "CJTaskrunner: Directive Reference"
+      },
       {
         "command": "cjtaskrunner.refreshTasks",
         "title": "Refresh Tasks",
