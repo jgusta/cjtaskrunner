@@ -66,12 +66,12 @@ fn auto_imports_common_task_systems_and_is_idempotent() {
     let source = fs::read_to_string(dir.join("cjtasks")).expect("read generated cjtasks");
     assert!(source.starts_with("# Imported from package.json by cj --auto\n"));
     for expected in [
-        "build:\n  pnpm run build",
+        "build:\n  @pragma from package.json:scripts.build\n  pnpm run build",
         "lint:\n  fix:\n    pnpm run lint:fix",
-        "build2:\n  deno task build",
-        "build3:\n  make build",
-        "release:\n  make release",
-        "build4:\n  just build",
+        "build2:\n  @pragma from deno.json:tasks.build\n  deno task build",
+        "build3:\n  @pragma from Makefile:build\n  make build",
+        "release:\n  @pragma from Makefile:release\n  make release",
+        "build4:\n  @pragma from Justfile:build\n  just build",
     ] {
         assert!(
             source.contains(expected),
@@ -114,8 +114,8 @@ fn auto_preserves_existing_cjtasks() {
     let source = fs::read_to_string(dir.join("cjtasks")).expect("read taskfile");
     assert!(source.contains("build:\n  @echo custom build"));
     assert!(source.contains("build2:\n  @echo another custom build"));
-    assert!(source.contains("build3:\n  npm run build"));
-    assert!(source.contains("test:\n  npm run test"));
+    assert!(source.contains("build3:\n  @pragma from package.json:scripts.build\n  npm run build"));
+    assert!(source.contains("test:\n  @pragma from package.json:scripts.test\n  npm run test"));
 
     fs::remove_dir_all(dir).expect("remove project");
 }
@@ -136,7 +136,7 @@ fn auto_ignores_unrecognized_taskfiles_and_creates_canonical_taskfile() {
     let stdout = assert_success(&run_cj(&dir, &["--auto"]));
     assert!(stdout.contains("created"));
     let source = fs::read_to_string(dir.join("cjtasks")).expect("read canonical taskfile");
-    assert!(source.contains("test:\n  npm run test"));
+    assert!(source.contains("test:\n  @pragma from package.json:scripts.test\n  npm run test"));
     assert!(!source.contains("custom:"));
 
     fs::remove_dir_all(dir).expect("remove project");
