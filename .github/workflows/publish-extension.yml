@@ -1,0 +1,35 @@
+name: Publish VS Code Extension
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: vscode-marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: editors/vscode-cjtaskrunner
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: editors/vscode-cjtaskrunner/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Publish to Visual Studio Marketplace
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc
