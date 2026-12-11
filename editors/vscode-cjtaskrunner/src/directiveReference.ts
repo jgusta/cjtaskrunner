@@ -1,48 +1,49 @@
-import { execFile } from "child_process";
-import { promisify } from "util";
 import * as vscode from "vscode";
-import { resolveConfiguredExecutablePath } from "./extensionConfiguration";
-import { languageServerEnvironment } from "./languageServerSupport";
+import reference from "../../../docs/src/reference/directives.md";
+import { directivePrefix, directiveTopics } from "./directiveTopics";
 
-const run = promisify(execFile);
+const topics = directiveTopics(reference);
+
+export function registerDirectiveCompletions(): vscode.Disposable {
+  return vscode.languages.registerCompletionItemProvider(
+    [
+      { scheme: "file", language: "cjtasks" },
+      { scheme: "untitled", language: "cjtasks" }
+    ],
+    {
+      provideCompletionItems(document, position) {
+        const prefix = directivePrefix(document.lineAt(position.line).text, position.character);
+        if (!prefix) {
+          return undefined;
+        }
+        const range = new vscode.Range(position.translate(0, -prefix.length), position);
+        return topics.map(({ label, description, body }) => {
+          const item = new vscode.CompletionItem(label, vscode.CompletionItemKind.Keyword);
+          item.range = range;
+          item.detail = description;
+          item.documentation = new vscode.MarkdownString(body);
+          return item;
+        });
+      }
+    },
+    "@"
+  );
+}
 
 export function registerDirectiveReference(): vscode.Disposable {
   let output: vscode.OutputChannel | undefined;
   const command = vscode.commands.registerCommand("cjtaskrunner.directiveReference", async () => {
-    const resource = vscode.window.activeTextEditor?.document.uri;
-    const executable = resolveConfiguredExecutablePath(resource);
-    const env = { ...languageServerEnvironment(), NO_COLOR: "1" };
-
-    try {
-      const { stdout } = await run(executable.command, ["--directives"], { env });
-      const items = stdout.split(/\r?\n/).flatMap((line) => {
-        const match = /^\s+(@\S+)\s+(.+)$/.exec(line);
-        return match ? [{ label: match[1], description: match[2] }] : [];
-      });
-      if (items.length === 0) {
-        throw new Error("The CLI returned no directives.");
-      }
-      const selected = await vscode.window.showQuickPick(items, {
-        placeHolder: "Choose a CJTaskrunner directive",
-        matchOnDescription: true
-      });
-      if (!selected) {
-        return;
-      }
-
-      const { stdout: reference } = await run(
-        executable.command, ["--directives", selected.label], { env }
-      );
-      if (reference.split(/\r?\n/, 1)[0] !== selected.label) {
-        throw new Error("Full directive references require CJTaskrunner CLI 0.4.0 or later.");
-      }
-      output ??= vscode.window.createOutputChannel("CJTaskrunner Directive Reference");
-      output.replace(reference);
-      output.show();
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      void vscode.window.showErrorMessage(`Unable to show the CJTaskrunner directive reference. ${detail}`);
+    const selected = await vscode.window.showQuickPick(topics, {
+      placeHolder: "Choose a CJTaskrunner directive",
+      matchOnDescription: true
+    });
+    if (!selected) {
+      return;
     }
+
+    output ??= vscode.window.createOutputChannel("CJTaskrunner Directive Reference");
+    output.replace(`${selected.label}\n\n${selected.body}\n`);
+    output.show();
   });
 
   return vscode.Disposable.from(command, { dispose: () => output?.dispose() });

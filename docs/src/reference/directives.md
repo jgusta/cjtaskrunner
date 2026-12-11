@@ -90,6 +90,7 @@ Directive lines
 - [`@desc`](#desc) - add a summary description to a task.
 - [`@help:`](#help) - add taskfile or task help text.
 - [`@selfhelp`](#selfhelp) - print the current task's help and return.
+- [`@pragma`](#pragma) - record an imported task's source.
 
 Nested directive bodies use two additional spaces of indentation. See the
 [taskfile format](taskfile.md) for parsing, interpolation, and status
@@ -904,3 +905,17 @@ cli:
 ```
 
 Prints the task help for the current task, then stops the current task successfully. `@selfhelp` takes no arguments. Use it in a task that serves as a container for subtasks.
+
+<a id="pragma"></a>
+
+### `@pragma`
+
+`@pragma from source:entry` records where an imported task came from. The
+`cj --auto` command uses this metadata to avoid importing the same source
+entry again. The task runner skips the metadata line during execution.
+
+```cjtasks
+build:
+  @pragma from package.json:scripts.build
+  npm run build
+```

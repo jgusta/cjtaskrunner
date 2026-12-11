@@ -12,6 +12,8 @@ RELEASE.md
 **/*.map
 **/*.ts
 out/documentSymbols.js
+out/directiveReference.js
+out/directiveTopics.js
 out/extensionConfiguration.js
 out/languageServerSupport.js
 out/taskOutline.js

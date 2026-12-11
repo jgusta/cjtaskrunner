@@ -2,7 +2,7 @@
   "name": "cjtaskrunner-vscode",
   "displayName": "CJTaskrunner",
   "description": "Taskfile language support and task runner view for CJTaskrunner.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "jgusta-dev",
   "private": false,
   "license": "MIT",
@@ -151,8 +151,8 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p ./ && esbuild src/extension.ts src/languageServer.ts --bundle --platform=node --format=cjs --external:vscode --external:./languageServer.js --outdir=out --sourcemap",
-    "watch": "esbuild src/extension.ts src/languageServer.ts --bundle --platform=node --format=cjs --external:vscode --external:./languageServer.js --outdir=out --sourcemap --watch",
+    "compile": "tsc -p ./ && esbuild src/extension.ts src/languageServer.ts --bundle --loader:.md=text --platform=node --format=cjs --external:vscode --external:./languageServer.js --outdir=out --sourcemap",
+    "watch": "esbuild src/extension.ts src/languageServer.ts --bundle --loader:.md=text --platform=node --format=cjs --external:vscode --external:./languageServer.js --outdir=out --sourcemap --watch",
     "vscode:prepublish": "npm run compile",
     "test:outline": "npm run compile && node test/taskOutline.test.js && node test/taskfileDiscovery.test.js && node test/languageServerSupport.test.js && node test/activation.test.js && node test/packaging.test.js",
     "test:grammar": "node test/grammar.test.js && node test/docsHighlighter.test.js",

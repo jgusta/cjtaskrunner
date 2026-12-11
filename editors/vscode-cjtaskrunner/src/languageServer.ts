@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { directivePrefix } from "./directiveTopics";
 import {
   LanguageClient,
   LanguageClientOptions,
@@ -173,7 +174,13 @@ export class CjLanguageServerManager implements vscode.Disposable {
       documentSelector: DOCUMENT_SELECTOR,
       outputChannel: this.output,
       middleware: {
-        provideDocumentSymbols: () => undefined
+        provideDocumentSymbols: () => undefined,
+        provideCompletionItem: (document, position, context, token, next) => {
+          if (directivePrefix(document.lineAt(position.line).text, position.character)) {
+            return undefined;
+          }
+          return next(document, position, context, token);
+        }
       }
     };
     const client = new LanguageClient(

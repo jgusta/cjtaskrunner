@@ -1,6 +1,11 @@
 # Changelog
 CJTaskrunner Official VS Code Extension
 
+## [0.1.3]
+
+- Bundle the full directive reference so it opens without a CLI installation and includes every inverse conditional and `@pragma`.
+- Suggest all bundled directives, including `@zip` and `@unzip`, when typing a directive in a taskfile.
+
 ## [0.1.2]
 
 - Browse full directive references from the Command Palette with CJTaskrunner CLI 0.4.0 or later.
