@@ -137,7 +137,7 @@ fn lsp_accepts_consistent_tabs_and_rejects_mixed_indentation() {
 }
 
 #[test]
-fn lsp_guides_pasted_shell_line_continuations_and_env_prefixes() {
+fn lsp_joins_continuations_before_checking_shell_env_prefixes() {
     let analysis = analyze(
         "install:\n  npm_config_runtime=electron \\\n  npm_config_target=9.4.4 \\\n  npm install\ncheck:\n  RUST_LOG=debug cargo test\n",
     );
@@ -147,15 +147,25 @@ fn lsp_guides_pasted_shell_line_continuations_and_env_prefixes() {
         .iter()
         .map(|diagnostic| diagnostic.message.as_str())
         .collect::<Vec<_>>();
-    assert!(messages
-        .iter()
-        .any(|message| message.contains("line continuations")));
+    assert_eq!(messages.len(), 2);
     assert!(messages
         .iter()
         .any(|message| message.contains("NAME=value command prefixes")));
     assert!(messages
         .iter()
         .all(|message| message.contains("@shell") && message.contains("@export")));
+}
+
+#[test]
+fn lsp_ignores_indentation_inside_continuations() {
+    let analysis =
+        analyze("run:\n  @if true \\\n\t== true\n    echo output/\\\nchild:\n  echo done\n");
+    assert!(
+        analysis.diagnostics.is_empty(),
+        "{:?}",
+        analysis.diagnostics
+    );
+    assert_eq!(analysis.task_order, ["run"]);
 }
 
 #[test]

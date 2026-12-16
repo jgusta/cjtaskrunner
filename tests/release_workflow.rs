@@ -29,6 +29,11 @@ impl TestRepo {
             &["config", "user.email", "tests@cjtaskrunner.invalid"],
         );
         write_versions(&work, version);
+        fs::write(
+            work.join("CHANGELOG.md"),
+            "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n- Fix parsing.\n\n### Meta\n\n- Update release automation.\n\n#### Details\n\n- Repository-only details.\n\n### Changed\n\n- Update help.\n\n## [0.1.0]\n\n- Initial release.\n\n## [0.0.1]\n\n### Meta\n\n- Repository-only change.\n",
+        )
+        .expect("write changelog");
         fs::write(work.join("README.md"), "test repository\n").expect("write readme");
         git(&work, &["add", "."]);
         git(&work, &["commit", "-m", "initial"]);
@@ -142,6 +147,35 @@ fn commit_tag_creates_annotated_tag_at_head() {
 
     assert_success(&repo.release(&["commit-tag", "0.1.1"]));
 
+    let changelog = git(&repo.work, &["show", "v0.1.1:CHANGELOG.md"]);
+    assert!(changelog.contains("## Unreleased\n\n## [0.1.1] - "));
+    assert!(changelog.contains("### Meta\n\n- Update release automation."));
+    assert_eq!(
+        git(&repo.work, &["tag", "-l", "--format=%(contents)", "v0.1.1"]),
+        "CJTaskrunner v0.1.1"
+    );
+
+    let notes_script = Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/changelog-notes");
+    for (version, expected, status) in [
+        (
+            "0.1.1",
+            "### Fixed\n\n- Fix parsing.\n\n### Changed\n\n- Update help.\n",
+            0,
+        ),
+        ("0.1.0", "- Initial release.\n", 0),
+        ("0.0.1", "", 0),
+        ("9.0.0", "", 3),
+    ] {
+        let notes = Command::new("sh")
+            .arg(&notes_script)
+            .args(["CHANGELOG.md", version])
+            .current_dir(&repo.work)
+            .output()
+            .expect("extract GitHub release notes");
+        assert_eq!(notes.status.code(), Some(status));
+        assert_eq!(notes.stdout, expected.as_bytes());
+    }
+
     assert_eq!(
         git(&repo.work, &["cat-file", "-t", "refs/tags/v0.1.1"]),
         "tag"
@@ -224,6 +258,8 @@ fn github_workflow_publishes_verified_cli_tags() {
         "gh release create",
         "--verify-tag",
         "--generate-notes",
+        "--notes-file",
+        "scripts/changelog-notes CHANGELOG.md",
         "--latest",
         "--title \"CJTaskrunner $GITHUB_REF_NAME\"",
         "startsWith(github.ref, 'refs/tags/v')",

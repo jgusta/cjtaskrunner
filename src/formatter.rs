@@ -1,35 +1,43 @@
 use crate::task_file::parse_task_header;
 
 pub(crate) fn format_taskfile_source(source: &str) -> String {
-    if source.is_empty() {
-        return String::new();
-    }
-
     let mut formatted = String::new();
-    for raw_line in source.lines() {
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
-        let line = line.trim_end_matches([' ', '\t']);
-        if line.is_empty() {
-            formatted.push('\n');
-            continue;
-        }
-
-        let (indent, content) = split_indent(line);
-        if content.starts_with("@pragma from ") {
-            formatted.push_str(&" ".repeat(normalize_indent(indent)));
-            formatted.push_str(content);
-            formatted.push('\n');
-            continue;
-        }
-        let content = normalize_task_header(content);
-        if indent == 0 {
-            formatted.push_str(&content);
+    let mut next_indent = None;
+    for raw_line in source.split_inclusive('\n') {
+        let has_newline = raw_line.ends_with('\n');
+        let line = raw_line.strip_suffix('\n').unwrap_or(raw_line);
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        let trimmed = line.trim_end_matches([' ', '\t']);
+        // Trimming after a backslash can turn a literal line ending into a continuation.
+        let line = if trimmed.ends_with('\\') {
+            line
         } else {
-            let normalized = normalize_indent(indent);
-            formatted.push_str(&" ".repeat(normalized));
-            formatted.push_str(&content);
+            trimmed
+        };
+        let (width, content) = split_indent(line);
+        let continued = next_indent.is_some();
+        let indent = next_indent.unwrap_or_else(|| {
+            if width == 0 {
+                0
+            } else {
+                normalize_indent(width)
+            }
+        });
+        let continues = has_newline && line.ends_with('\\');
+        next_indent = continues.then_some(if continued { indent } else { indent + 2 });
+
+        if !content.is_empty() {
+            formatted.push_str(&" ".repeat(indent));
+            if continued || continues || content.starts_with("@pragma from ") {
+                formatted.push_str(content);
+            } else {
+                formatted.push_str(&normalize_task_header(content));
+            }
         }
-        formatted.push('\n');
+        // Adding a final newline after a backslash can also change the parsed command.
+        if has_newline || !line.ends_with('\\') {
+            formatted.push('\n');
+        }
     }
     formatted
 }

@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 2 ]; then
+    printf 'usage: %s <changelog> <version>\n' "$0" >&2
+    exit 1
+fi
+
+changelog=$1
+version=$2
+case "$version" in
+    ''|*[!0-9A-Za-z.+-]*)
+        printf 'invalid changelog version: %s\n' "$version" >&2
+        exit 1
+        ;;
+esac
+
+today=$(date -u +%F)
+temporary=$(mktemp "${changelog}.XXXXXX")
+trap 'rm -f "$temporary"' EXIT
+
+if ! awk -v version="$version" -v date="$today" '
+    /^## Unreleased[[:space:]]*$/ {
+        unreleased = NR
+        count++
+    }
+    /^## / {
+        if (unreleased && !next_section && NR > unreleased) next_section = NR
+        if ($2 == version || $2 == "[" version "]") released = 1
+    }
+    { lines[NR] = $0 }
+    END {
+        if (count != 1) exit 1
+        end = next_section ? next_section : NR + 1
+        for (i = unreleased + 1; i < end; i++) {
+            if (lines[i] ~ /[^[:space:]]/) has_notes = 1
+        }
+        for (i = 1; i <= NR; i++) {
+            print lines[i]
+            if (i == unreleased && has_notes && !released) {
+                printf "\n## [%s] - %s\n", version, date
+            }
+        }
+    }
+' "$changelog" > "$temporary"; then
+    printf '%s must contain exactly one Unreleased heading\n' "$changelog" >&2
+    exit 1
+fi
+
+if ! cmp -s "$temporary" "$changelog"; then
+    chmod 644 "$temporary"
+    mv "$temporary" "$changelog"
+fi

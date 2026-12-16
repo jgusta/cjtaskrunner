@@ -9,9 +9,9 @@ use crate::command_text::{
 use crate::directive_info::{directive, ArgumentRule};
 use crate::directives::parse_variable_name_token;
 use crate::task_file::{
-    directive_syntax_error, parse_nested_task_header, parse_task_header, split_line_expressions,
-    task_expression_syntax_error, validate_env_name, validate_task_name,
-    validate_task_nesting_depth,
+    collapse_line_continuations, directive_syntax_error, parse_nested_task_header,
+    parse_task_header, split_line_expressions, task_expression_syntax_error, validate_env_name,
+    validate_task_name, validate_task_nesting_depth,
 };
 use crate::version::{validate_semver, version_env_key};
 
@@ -25,7 +25,8 @@ struct LeadingIndent {
 
 pub(super) fn analyze(text: &str) -> Analysis {
     let mut analysis = Analysis::default();
-    if diagnose_mixed_indentation(&mut analysis, text) {
+    let lines = collapse_line_continuations(text);
+    if diagnose_mixed_indentation(&mut analysis, &lines) {
         return analysis;
     }
 
@@ -36,9 +37,9 @@ pub(super) fn analyze(text: &str) -> Analysis {
     let mut env_names = HashSet::new();
     let mut active_help_indent: Option<usize> = None;
 
-    for (index, raw_line) in text.lines().enumerate() {
-        let line_number = index as u32;
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+    for (number, line) in &lines {
+        let line_number = (*number - 1) as u32;
+        let line = line.as_str();
         let trimmed = line.trim();
         let indent = leading_indent(line);
 
@@ -256,16 +257,15 @@ pub(super) fn analyze(text: &str) -> Analysis {
         }
     }
 
-    finalize_task_ranges(text, &mut analysis);
+    finalize_task_ranges(text, &lines, &mut analysis);
     analysis
 }
 
-fn diagnose_mixed_indentation(analysis: &mut Analysis, text: &str) -> bool {
+fn diagnose_mixed_indentation(analysis: &mut Analysis, lines: &[(usize, String)]) -> bool {
     let mut saw_spaces = false;
     let mut saw_tabs = false;
 
-    for (index, raw_line) in text.lines().enumerate() {
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+    for (number, line) in lines {
         let indent = leading_indent(line);
         if indent.has_spaces {
             saw_spaces = true;
@@ -276,7 +276,7 @@ fn diagnose_mixed_indentation(analysis: &mut Analysis, text: &str) -> bool {
         if (indent.has_spaces && indent.has_tabs) || (saw_spaces && saw_tabs) {
             push_diagnostic(
                 analysis,
-                index as u32,
+                (*number - 1) as u32,
                 0,
                 indent.bytes.max(1),
                 "taskfile uses both leading spaces and tabs for indentation; use one indentation style per file or run `cj --format` to normalize indentation to spaces",
@@ -368,11 +368,7 @@ fn add_task_lsp(
     true
 }
 
-fn finalize_task_ranges(text: &str, analysis: &mut Analysis) {
-    let lines = text
-        .lines()
-        .map(|line| line.strip_suffix('\r').unwrap_or(line))
-        .collect::<Vec<_>>();
+fn finalize_task_ranges(text: &str, lines: &[(usize, String)], analysis: &mut Analysis) {
     let document_end = full_document_range(text).end;
     let task_names = analysis.task_order.clone();
 
@@ -385,7 +381,10 @@ fn finalize_task_ranges(text: &str, analysis: &mut Analysis) {
         let start = task.selection_range.start;
         let mut end = document_end;
 
-        for (index, line) in lines.iter().enumerate().skip(start_line + 1) {
+        for (number, line) in lines
+            .iter()
+            .skip_while(|(number, _)| *number <= start_line + 1)
+        {
             let trimmed = line.trim();
             if trimmed.is_empty() || trimmed.starts_with('#') {
                 continue;
@@ -397,7 +396,7 @@ fn finalize_task_ranges(text: &str, analysis: &mut Analysis) {
                 indent.bytes == 0 || indent.width <= header_indent
             };
             if boundary {
-                end = Position::new(index as u32, 0);
+                end = Position::new((*number - 1) as u32, 0);
                 break;
             }
         }

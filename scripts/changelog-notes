@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 2 ]; then
+    printf 'usage: %s <changelog> <version>\n' "$0" >&2
+    exit 1
+fi
+
+awk -v version="$2" '
+    /^## / {
+        if (in_release) exit
+        in_release = ($2 == "[" version "]" || $2 == version)
+        if (in_release) found = 1
+        next
+    }
+    in_release && /^###([[:space:]]|$)/ {
+        meta = ($0 ~ /^###[[:space:]]+Meta([[:space:]]+#+)?[[:space:]]*$/)
+        heading = $0
+        blanks = ""
+        next
+    }
+    in_release && !meta && /[^[:space:]]/ {
+        if (heading != "") {
+            if (printed) print ""
+            printf "%s\n\n", heading
+            heading = ""
+        }
+        printf "%s%s\n", blanks, $0
+        blanks = ""
+        printed = 1
+        next
+    }
+    in_release && !meta && printed && heading == "" { blanks = blanks "\n" }
+    END { if (!found) exit 3 }
+' "$1"

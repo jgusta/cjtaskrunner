@@ -137,6 +137,14 @@ That's all you need to know to effectively use CJTaskrunner. Every additional fe
 Read the [manual](https://jgusta.github.io/cjtaskrunner/directives.html#shell) for the taskfile
 format, directive reference, and editor setup.
 
+## CLI changelog
+
+See the [CLI changelog](CHANGELOG.md) for upcoming changes and the history of each tagged version. Download binaries and read the published notes on [GitHub Releases](https://github.com/jgusta/cjtaskrunner/releases).
+
+### Meta
+
+The release workflow keeps Meta entries in the repository documentation, with user-facing entries published as GitHub release notes.
+
 ## Why CJTaskrunner?
 
 ### CJTaskrunner has its own task format:

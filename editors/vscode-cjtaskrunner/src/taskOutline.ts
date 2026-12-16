@@ -41,8 +41,13 @@ export function parseTaskOutline(source: string): TaskOutline {
   const contexts: TaskContext[] = [];
   const lines = source.split(/\r?\n/);
 
-  for (let lineNumber = 0; lineNumber < lines.length; lineNumber += 1) {
-    const line = lines[lineNumber];
+  for (let index = 0; index < lines.length; index += 1) {
+    const lineNumber = index;
+    let line = lines[index];
+    while (index + 1 < lines.length && lines[index].endsWith("\\")) {
+      index += 1;
+      line = line.slice(0, -1) + lines[index].replace(/^[ \t]*/, "");
+    }
     const trimmed = line.trim();
     if (trimmed.length === 0 || trimmed.startsWith("#")) {
       continue;

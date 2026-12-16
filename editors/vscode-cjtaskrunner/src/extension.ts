@@ -1,3 +1,4 @@
+import { execFile } from "child_process";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as vscode from "vscode";
@@ -7,6 +8,7 @@ import {
   resolveConfiguredExecutablePath
 } from "./extensionConfiguration";
 import { registerDocumentSymbols } from "./documentSymbols";
+import { languageServerEnvironment } from "./languageServerSupport";
 import { parseTaskOutline, type TaskEntry } from "./taskOutline";
 import {
   isRecognizedTaskfileName,
@@ -51,6 +53,24 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(server);
 
   taskProvider = new CjTaskProvider(context.extensionUri);
+  const tree = vscode.window.createTreeView("cjtaskrunner.tasks", {
+    treeDataProvider: taskProvider,
+    showCollapseAll: true
+  });
+  let versionRequest = 0;
+  const refreshVersion = (): void => {
+    const request = ++versionRequest;
+    if (!tree.visible) {
+      return;
+    }
+    const { command } = resolveConfiguredExecutablePath();
+    execFile(command, ["--version"], { env: languageServerEnvironment(), timeout: 5000 }, (error, stdout) => {
+      if (request === versionRequest) {
+        const version = error ? undefined : /^cj\s+(\S+)$/.exec(stdout.trim())?.[1];
+        tree.title = version ? `CJTASKS v${version}` : "CJTASKS";
+      }
+    });
+  };
   const watcher = vscode.workspace.createFileSystemWatcher(
     "**/{cjtasks,production.cjtasks,staging.cjtasks,development.cjtasks,local.cjtasks}"
   );
@@ -58,16 +78,18 @@ export function activate(context: vscode.ExtensionContext): void {
     void updateWorkspaceState();
   };
   context.subscriptions.push(
-    vscode.window.createTreeView("cjtaskrunner.tasks", {
-      treeDataProvider: taskProvider,
-      showCollapseAll: true
-    }),
+    { dispose: () => { versionRequest++; } },
+    tree,
+    tree.onDidChangeVisibility(refreshVersion),
     vscode.window.onDidCloseTerminal((terminal) => {
       if (terminal === taskTerminal) {
         taskTerminal = undefined;
       }
     }),
-    vscode.commands.registerCommand("cjtaskrunner.refreshTasks", () => taskProvider?.refresh()),
+    vscode.commands.registerCommand("cjtaskrunner.refreshTasks", () => {
+      taskProvider?.refresh();
+      refreshVersion();
+    }),
     vscode.commands.registerCommand("cjtaskrunner.runTask", (entry?: TreeEntry) => {
       void runTreeEntry(context, entry);
     }),
@@ -86,6 +108,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (lspConfigurationChanged(event)) {
         languageServer?.restart();
+      }
+      if (event.affectsConfiguration("cjtaskrunner.path")) {
+        refreshVersion();
       }
       if (
         event.affectsConfiguration("cjtaskrunner.showTaskfileCascade") ||
@@ -109,6 +134,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   refreshWorkspaceState();
+  refreshVersion();
   const startTimer = setTimeout(() => server.start(), 0);
   context.subscriptions.push({
     dispose: () => clearTimeout(startTimer)

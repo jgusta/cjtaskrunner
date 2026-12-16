@@ -2,7 +2,7 @@
   "name": "cjtaskrunner-vscode",
   "displayName": "CJTaskrunner",
   "description": "Taskfile language support and task runner view for CJTaskrunner.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "jgusta-dev",
   "private": false,
   "license": "MIT",
@@ -51,6 +51,14 @@
         "configuration": "./language-configuration.json"
       }
     ],
+    "configurationDefaults": {
+      "[cjtasks]": {
+        "editor.autoIndent": "full",
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.defaultFormatter": "jgusta-dev.cjtaskrunner-vscode"
+      }
+    },
     "grammars": [
       {
         "language": "cjtasks",

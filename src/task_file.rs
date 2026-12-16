@@ -728,8 +728,7 @@ fn is_help_directive(text: &str) -> bool {
     text == "@help:"
 }
 
-// enforce an extreme bias towards spaces.
-fn collapse_line_continuations(source: &str) -> Vec<(usize, String)> {
+pub(crate) fn collapse_line_continuations(source: &str) -> Vec<(usize, String)> {
     let mut lines = Vec::new();
     let mut pending: Option<(usize, String)> = None;
 

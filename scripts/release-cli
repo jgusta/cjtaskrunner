@@ -95,7 +95,7 @@ require_only_version_changes() {
     unexpected=$(git status --porcelain | awk '
         {
             path = substr($0, 4)
-            if (path != "cjtasks" && path != "Cargo.toml" && path != "Cargo.lock") {
+            if (path != "cjtasks" && path != "Cargo.toml" && path != "Cargo.lock" && path != "CHANGELOG.md") {
                 print path
             }
         }
@@ -125,9 +125,10 @@ commit_tag() {
     [ -z "$(git diff --cached --name-only)" ] ||
         die "index must be empty before creating the release commit"
 
-    git add cjtasks Cargo.toml Cargo.lock
-    git diff --cached --quiet &&
+    git diff --quiet -- cjtasks Cargo.toml Cargo.lock &&
         die "version files contain no changes for $tag"
+    sh "$(dirname "$0")/promote-changelog" CHANGELOG.md "$version"
+    git add cjtasks Cargo.toml Cargo.lock CHANGELOG.md
     git commit -m "Release $tag"
     git tag -a "$tag" -m "CJTaskrunner $tag"
 }

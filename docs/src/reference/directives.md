@@ -22,7 +22,10 @@ Some directives capture the string expression or standard out of lines indented 
 
 Other than those three, all block directives have no colon at the end of the line.
 
-Directive lines 
+In the syntax blocks, replace `<placeholders>` with your own values.
+Square brackets mark optional parts, and `...` allows one or more
+occurrences. A `<task body>` is one or more task lines. Each form shows its
+indentation relative to the directive line.
 
 ## Index
 
@@ -102,6 +105,12 @@ propagation rules.
 
 ### `@shell`
 
+**Syntax**
+
+```text
+@shell <command>
+```
+
 Runs the interpolated command through `/bin/sh -c` on Unix-like environments and MacOS.
 
 ```cjtasks
@@ -125,6 +134,12 @@ Ultimately, you may find that it is best to use a script in a `.sh` file and use
 
 ### `@open`
 
+**Syntax**
+
+```text
+@open <url>
+```
+
 ```cjtasks
 dev:
   @open http://localhost:5173
@@ -141,6 +156,12 @@ Platform opener commands:
 <a id="task"></a>
 
 ### `@task`
+
+**Syntax**
+
+```text
+@task <task> [<argument>...]
+```
 
 ```cjtasks
 ci:
@@ -163,6 +184,15 @@ task and later child processes.
 <a id="await"></a>
 
 ### `@await`
+
+**Syntax**
+
+```text
+@await <task>...
+
+@await <task>...
+  <task body>
+```
 
 ```cjtasks
 dev:
@@ -216,6 +246,13 @@ When CJTaskrunner receives Ctrl-C, it interrupts active child processes, includi
 
 ### `@watch`
 
+**Syntax**
+
+```text
+@watch <path>...
+  <task line>
+```
+
 ```cjtasks
 docs:
   @watch docs
@@ -238,6 +275,12 @@ not allowed in the watched line or in a static `@task` called from it.
 
 ### `@echo`
 
+**Syntax**
+
+```text
+@echo [<text>]
+```
+
 ```cjtasks
 build:
   @echo building $VERSION_APP
@@ -251,6 +294,15 @@ You can also just use the `echo` (no `@`) task if you need the specific command 
 <a id="return"></a>
 
 ### `@return`
+
+**Syntax**
+
+```text
+@return [<value>]
+
+@return
+  <task body>
+```
 
 ```cjtasks
 check:
@@ -270,6 +322,12 @@ With an indented block, `@return` runs the block and returns its final status.
 
 ### `@success`
 
+**Syntax**
+
+```text
+@success
+```
+
 ```cjtasks
 ready:
   @echo ready
@@ -282,6 +340,12 @@ ready:
 
 ### `@fail`
 
+**Syntax**
+
+```text
+@fail
+```
+
 ```cjtasks
 unsupported:
   @echo unsupported configuration
@@ -293,6 +357,12 @@ unsupported:
 <a id="stop"></a>
 
 ### `@stop`
+
+**Syntax**
+
+```text
+@stop [<text>]
+```
 
 ```cjtasks
 sync:
@@ -309,6 +379,13 @@ status `1`, stopping normal task execution unless a same-level `@or` handles it.
 
 ### `@and`
 
+**Syntax**
+
+```text
+@and
+  <task body>
+```
+
 ```cjtasks
 build:
   cargo build
@@ -322,6 +399,13 @@ returned status `0`. It takes no arguments. When skipped, it returns status `1`.
 <a id="or"></a>
 
 ### `@or`
+
+**Syntax**
+
+```text
+@or
+  <task body>
+```
 
 ```cjtasks
 build:
@@ -337,6 +421,28 @@ returned non-zero. It takes no arguments. When skipped, it returns status `0`.
 <a id="if-not"></a>
 
 ### `@if`
+
+**Syntax**
+
+```text
+@if <value>
+  <task body>
+
+@if <left> == <right>
+  <task body>
+
+@if <left> != <right>
+  <task body>
+
+@if-not <value>
+  <task body>
+
+@if-not <left> == <right>
+  <task body>
+
+@if-not <left> != <right>
+  <task body>
+```
 
 ```cjtasks
 build:
@@ -358,6 +464,16 @@ runs its indented block when the condition does not match.
 
 ### `@if-in`
 
+**Syntax**
+
+```text
+@if-in <value> <candidate>...
+  <task body>
+
+@if-not-in <value> <candidate>...
+  <task body>
+```
+
 ```cjtasks
 compile (TARGET):
   @if-in $TARGET linux macos windows
@@ -373,6 +489,13 @@ not match any candidate. Quote a value or candidate when it contains spaces.
 <a id="else"></a>
 
 ### `@else`
+
+**Syntax**
+
+```text
+@else
+  <task body>
+```
 
 ```cjtasks
 build:
@@ -390,6 +513,16 @@ conditional.
 <a id="if-not-exists"></a>
 
 ### `@if-exists`
+
+**Syntax**
+
+```text
+@if-exists <path>
+  <task body>
+
+@if-not-exists <path>
+  <task body>
+```
 
 ```cjtasks
 install:
@@ -409,6 +542,16 @@ current working directory.
 
 ### `@if-set`
 
+**Syntax**
+
+```text
+@if-set <name>
+  <task body>
+
+@if-not-set <name>
+  <task body>
+```
+
 ```cjtasks
 private:
   @if-set API_TOKEN
@@ -425,6 +568,34 @@ absent. A present empty string is set, not unset.
 <a id="if-not-version"></a>
 
 ### `@if-version`
+
+**Syntax**
+
+```text
+@if-version <name> <operator> <version>
+  <task body>
+
+@if-version <name> prerelease
+  <task body>
+
+@if-version <name> pre
+  <task body>
+
+@if-version <name> release
+  <task body>
+
+@if-not-version <name> <operator> <version>
+  <task body>
+
+@if-not-version <name> prerelease
+  <task body>
+
+@if-not-version <name> pre
+  <task body>
+
+@if-not-version <name> release
+  <task body>
+```
 
 ```cjtasks
 publish:
@@ -447,6 +618,16 @@ condition is false.
 
 ### `@if-bumped`
 
+**Syntax**
+
+```text
+@if-bumped [<name>]
+  <task body>
+
+@if-not-bumped [<name>]
+  <task body>
+```
+
 ```cjtasks
 release:
   @patch app
@@ -468,6 +649,16 @@ check to one version.
 
 ### `@if-patch`
 
+**Syntax**
+
+```text
+@if-patch <name>
+  <task body>
+
+@if-not-patch <name>
+  <task body>
+```
+
 ```cjtasks
 release:
   @patch app
@@ -486,6 +677,16 @@ named version did not receive a patch bump.
 
 ### `@if-minor`
 
+**Syntax**
+
+```text
+@if-minor <name>
+  <task body>
+
+@if-not-minor <name>
+  <task body>
+```
+
 `@if-minor name` runs its block when the named version received a minor bump
 during the current invocation. `@if-not-minor name` runs its block when the
 named version did not receive a minor bump.
@@ -494,6 +695,16 @@ named version did not receive a minor bump.
 <a id="if-not-major"></a>
 
 ### `@if-major`
+
+**Syntax**
+
+```text
+@if-major <name>
+  <task body>
+
+@if-not-major <name>
+  <task body>
+```
 
 `@if-major name` runs its block when the named version received a major bump
 during the current invocation. `@if-not-major name` runs its block when the
@@ -504,6 +715,16 @@ named version did not receive a major bump.
 
 ### `@if-pre`
 
+**Syntax**
+
+```text
+@if-pre <name>
+  <task body>
+
+@if-not-pre <name>
+  <task body>
+```
+
 `@if-pre name` runs its block when the named version received a prerelease bump
 during the current invocation. `@if-not-pre name` runs its block when the named
 version did not receive a prerelease bump.
@@ -513,6 +734,16 @@ version did not receive a prerelease bump.
 
 ### `@if-release`
 
+**Syntax**
+
+```text
+@if-release <name>
+  <task body>
+
+@if-not-release <name>
+  <task body>
+```
+
 `@if-release name` runs its block when the named version received a release bump
 during the current invocation. `@if-not-release name` runs its block when the
 named version did not receive a release bump.
@@ -520,6 +751,16 @@ named version did not receive a release bump.
 <a id="switch"></a>
 
 ### `@switch`
+
+**Syntax**
+
+```text
+@switch <value>
+  @case <value>
+    <task body>
+  [<additional case blocks>]
+  [<default block>]
+```
 
 ```cjtasks
 build:
@@ -536,6 +777,13 @@ matches, a directly nested `@default` block runs when present.
 <a id="case"></a>
 
 ### `@case`
+
+**Syntax**
+
+```text
+@case <value>
+  <task body>
+```
 
 ```cjtasks
 build:
@@ -554,6 +802,13 @@ without one value is an error.
 
 ### `@default`
 
+**Syntax**
+
+```text
+@default
+  <task body>
+```
+
 ```cjtasks
 build:
   @switch $MODE
@@ -571,6 +826,13 @@ when no `@case` matches and takes no arguments.
 <a id="env"></a>
 
 ### `@env:`
+
+**Syntax**
+
+```text
+@env:
+  <name>[?]: [<value>]
+```
 
 ```cjtasks
 @env:
@@ -594,6 +856,15 @@ level, before task definitions.
 
 ### `@set`
 
+**Syntax**
+
+```text
+@set <name> <value>
+
+@set <name>:
+  <task body>
+```
+
 ```cjtasks
 build:
   @set MODE release
@@ -616,6 +887,12 @@ snapshot. Changes made with `@set` do not persist back to the calling task.
 
 ### `@export`
 
+**Syntax**
+
+```text
+@export <name> [<value>]
+```
+
 ```cjtasks
 serve:
   @set PORT 3000
@@ -632,6 +909,12 @@ shared with later task contexts, including calling tasks after subordinate
 
 ### `@unset`
 
+**Syntax**
+
+```text
+@unset <name>
+```
+
 ```cjtasks
 build:
   @set MODE release
@@ -646,6 +929,12 @@ environment.
 <a id="version"></a>
 
 ### `@version`
+
+**Syntax**
+
+```text
+@version <name> <version>
+```
 
 ```cjtasks
 @version cli 0.1.0
@@ -665,6 +954,12 @@ metadata is not supported. Version headers must appear before task definitions.
 
 ### `@patch`
 
+**Syntax**
+
+```text
+@patch <name>
+```
+
 ```cjtasks
 @version cli 0.1.0
 @version app 1.2.3-beta.1
@@ -681,11 +976,23 @@ interpolated before validation.
 
 ### `@minor`
 
+**Syntax**
+
+```text
+@minor <name>
+```
+
 `@minor name` increments minor, then sets patch to `0` and removes prerelease.
 
 <a id="major"></a>
 
 ### `@major`
+
+**Syntax**
+
+```text
+@major <name>
+```
 
 `@major name` increments major, then sets minor and patch to `0` and removes
 prerelease.
@@ -693,6 +1000,12 @@ prerelease.
 <a id="pre"></a>
 
 ### `@pre`
+
+**Syntax**
+
+```text
+@pre <name> <prerelease>
+```
 
 `@pre name prerelease` sets or increments the prerelease part. The version name
 and prerelease identifier are interpolated before validation.
@@ -705,6 +1018,12 @@ and prerelease identifier are interpolated before validation.
 <a id="release"></a>
 
 ### `@release`
+
+**Syntax**
+
+```text
+@release <name>
+```
 
 `@release name` removes the prerelease part.
 
@@ -722,6 +1041,12 @@ cannot use version bump directives.
 
 ### `@cd`
 
+**Syntax**
+
+```text
+@cd <path>
+```
+
 ```cjtasks
 build-docs:
   @cd docs
@@ -735,6 +1060,12 @@ build-docs:
 <a id="back"></a>
 
 ### `@back`
+
+**Syntax**
+
+```text
+@back
+```
 
 ```cjtasks
 build-docs:
@@ -753,6 +1084,12 @@ build-docs:
 
 ### `@clean`
 
+**Syntax**
+
+```text
+@clean <path>
+```
+
 ```cjtasks
 clean:
   @clean dist
@@ -765,6 +1102,12 @@ directory. A missing path is not an error.
 
 ### `@mkdir`
 
+**Syntax**
+
+```text
+@mkdir <path>...
+```
+
 ```cjtasks
 package:
   @mkdir dist dist/assets
@@ -776,6 +1119,12 @@ directories. Existing directories are not errors.
 <a id="cp"></a>
 
 ### `@cp`
+
+**Syntax**
+
+```text
+@cp <source>... <destination>
+```
 
 ```cjtasks
 package:
@@ -791,6 +1140,12 @@ directory.
 
 ### `@cpdir`
 
+**Syntax**
+
+```text
+@cpdir <source>... <destination>
+```
+
 ```cjtasks
 package:
   @cpdir assets dist
@@ -804,12 +1159,24 @@ sources require a directory destination.
 
 ### `@zip`
 
+**Syntax**
+
+```text
+@zip <source>... <output>
+```
+
 `@zip source... output` creates `output.zip` (unless the name already ends in
 `.zip`). Directory contents are placed at the archive root. Files matching certain filename patterns are ignored. These names are built-in to CJTaskrunner. You can see this list at the [ignored names list](ignored-names.md)
 
 <a id="unzip"></a>
 
 ### `@unzip`
+
+**Syntax**
+
+```text
+@unzip <archive.zip> [<destination>]
+```
 
 `@unzip archive.zip [destination]` extracts into a directory named after the
 archive (without `.zip`). With no destination, this directory is placed beside
@@ -819,6 +1186,12 @@ top-level directory in the archive is flattened into the named destination.
 <a id="rename"></a>
 
 ### `@rename`
+
+**Syntax**
+
+```text
+@rename <source> <destination>
+```
 
 ```cjtasks
 package:
@@ -832,6 +1205,12 @@ between directories.
 <a id="regex-replace"></a>
 
 ### `@regex-replace`
+
+**Syntax**
+
+```text
+@regex-replace <filename> <pattern> <replacement>
+```
 
 ```cjtasks
 dates:
@@ -854,6 +1233,12 @@ read or write errors fail the directive.
 
 ### `@desc`
 
+**Syntax**
+
+```text
+@desc [<text>]
+```
+
 ```cjtasks
 build:
   @desc compile project
@@ -867,6 +1252,13 @@ display literal variable-shaped text. `@desc` does not run a command.
 <a id="help"></a>
 
 ### `@help:`
+
+**Syntax**
+
+```text
+@help:
+  <help text>
+```
 
 ```cjtasks
 @help:
@@ -896,6 +1288,12 @@ Tasks whose name or any nested task segment starts with `_` are hidden from the 
 
 ### `@selfhelp`
 
+**Syntax**
+
+```text
+@selfhelp
+```
+
 ```cjtasks
 cli:
   @desc cli commands
@@ -909,6 +1307,12 @@ Prints the task help for the current task, then stops the current task successfu
 <a id="pragma"></a>
 
 ### `@pragma`
+
+**Syntax**
+
+```text
+@pragma from <source>:<entry>
+```
 
 `@pragma from source:entry` records where an imported task came from. The
 `cj --auto` command uses this metadata to avoid importing the same source

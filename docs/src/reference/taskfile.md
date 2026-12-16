@@ -226,8 +226,16 @@ CJTaskrunner is [not a shell](../manual/not-a-shell.md). Ordinary commands do no
 - `~` home-directory expansion
 - `NAME=value command` environment prefixes
 
-Use [`@shell`](directives.md#shell) for other shell behavior. Backslash line continuation is handled
-by the taskfile parser before ordinary commands are executed.
+Use [`@shell`](directives.md#shell) for other shell behavior. A backslash immediately before a newline
+joins the next line to the current one. The parser removes the backslash, newline, and leading
+spaces or tabs on the next line. Keep a space before the backslash when joining separate arguments.
+`cj --format` aligns all continuation lines one level deeper than the first line of the command.
+
+```cjtasks
+build:
+  cargo build \
+    --release
+```
 
 For command-specific environment variables, prefer exported task variables:
 
