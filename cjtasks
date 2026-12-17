@@ -16,8 +16,7 @@ install:
   @set INSTALL_DIR $HOME/.local/bin
   @if "${XDG_BIN_HOME?}" != ""
     @set INSTALL_DIR $XDG_BIN_HOME
-  @mkdir "$INSTALL_DIR"
-  install -m 755 target/release/cj "$INSTALL_DIR/cj"
+  @install target/release/cj "$INSTALL_DIR"
 
 release:
   @desc prepare and publish CLI releases

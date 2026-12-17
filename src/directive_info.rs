@@ -124,6 +124,11 @@ directives!(
     ("cp", "Copy one or more files.", AtLeast(2)),
     ("cpdir", "Copy one or more directories.", AtLeast(2)),
     (
+        "install",
+        "Install a file or directory contents into a directory.",
+        Exactly(2)
+    ),
+    (
         "zip",
         "Create a zip archive from files and directory contents.",
         AtLeast(2)
@@ -153,6 +158,11 @@ directives!(
         "export",
         "Export variable to later child processes.",
         Export
+    ),
+    (
+        "addpath",
+        "Prepend a directory to the exported PATH.",
+        Exactly(1)
     ),
     (
         "unset",

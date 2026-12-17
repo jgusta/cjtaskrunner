@@ -14,6 +14,7 @@ mod await_directive;
 mod conditions;
 mod filesystem;
 mod if_directive;
+mod install;
 mod regex_replace;
 mod switch_directive;
 mod values;
@@ -177,6 +178,17 @@ pub(crate) fn execute_directive(
             *index += 1;
             Ok(0)
         }
+        "install" => {
+            let line = lines[*index].line_number;
+            let argv = interpolate_argv(args, &ctx.env.vars).map_err(|error| {
+                CjError::new(format!(
+                    "line {line}: @install could not read its arguments: {error}. Use @install <source> <destination> with balanced quotes and defined variables."
+                ))
+            })?;
+            install::install(ctx.cwd.current(), &argv, line)?;
+            *index += 1;
+            Ok(0)
+        }
         "zip" => {
             let argv = interpolate_argv(args, &ctx.env.vars)?;
             zip_paths(ctx.cwd.current(), &argv, lines[*index].line_number)?;
@@ -248,6 +260,39 @@ pub(crate) fn execute_directive(
                 let (key, value) = parse_export_mutation(args, ctx.env, lines[*index].line_number)?;
                 ctx.env.export(key, value);
             }
+            *index += 1;
+            Ok(0)
+        }
+        "addpath" => {
+            let argv = interpolate_argv(args, &ctx.env.vars)?;
+            let [path] = argv.as_slice() else {
+                return Err(CjError::new(format!(
+                    "line {}: @addpath expects one directory path. Quote paths containing spaces.",
+                    lines[*index].line_number
+                )));
+            };
+            if path.is_empty() {
+                return Err(CjError::new(format!(
+                    "line {}: @addpath requires a nonempty directory path",
+                    lines[*index].line_number
+                )));
+            }
+            let path = ctx.cwd.current().join(path);
+            let current = ctx.env.vars.get("PATH").filter(|value| !value.is_empty());
+            let entries =
+                std::iter::once(path).chain(current.into_iter().flat_map(std::env::split_paths));
+            let value = std::env::join_paths(entries).map_err(|error| {
+                CjError::new(format!(
+                    "line {}: @addpath could not prepend the directory to PATH: {error}. Supply a single path without a PATH separator.",
+                    lines[*index].line_number
+                ))
+            })?;
+            ctx.env.export(
+                "PATH".to_string(),
+                value.into_string().map_err(|_| {
+                    CjError::new("@addpath produced a PATH that is not valid UTF-8")
+                })?,
+            );
             *index += 1;
             Ok(0)
         }

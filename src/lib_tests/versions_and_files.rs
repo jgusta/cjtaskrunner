@@ -308,3 +308,80 @@ fn task_names_cannot_conflict_with_directories() {
 
     fs::remove_dir_all(dir).expect("cleanup");
 }
+
+#[test]
+#[cfg(unix)]
+fn install_copies_directory_contents_and_makes_single_files_executable() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    let dir = test_path("install");
+    fs::create_dir_all(dir.join("assets/nested")).expect("create source");
+    fs::write(dir.join("assets/nested/style"), "asset").expect("write asset");
+    fs::write(dir.join("program"), "program").expect("write program");
+    fs::set_permissions(dir.join("program"), fs::Permissions::from_mode(0o640))
+        .expect("set source mode");
+    let source = r#"run:
+  @install program "new output/bin"
+  @install assets output
+  @install assets/ output-with-slash
+"#;
+    let parsed = parse_task_file(source, Path::new("cjtasks")).expect("parse install task");
+    assert_eq!(
+        run_task_from_dir(&dir, &parsed, "run", &mut minimal_env()).unwrap(),
+        0
+    );
+
+    for path in [
+        "new output",
+        "new output/bin",
+        "output/nested",
+        "output-with-slash/nested",
+    ] {
+        let metadata = fs::metadata(dir.join(path)).expect("installed directory");
+        assert_eq!(metadata.mode() & 0o7777, 0o755);
+        assert_eq!(metadata.gid(), unsafe { libc::getegid() });
+        assert_eq!(metadata.uid(), unsafe { libc::geteuid() });
+    }
+    for path in ["output/nested/style", "output-with-slash/nested/style"] {
+        assert_eq!(fs::read_to_string(dir.join(path)).unwrap(), "asset");
+    }
+    assert_eq!(
+        fs::read_to_string(dir.join("new output/bin/program")).unwrap(),
+        "program"
+    );
+    assert_eq!(
+        fs::metadata(dir.join("program")).unwrap().mode() & 0o777,
+        0o640
+    );
+    assert_eq!(
+        fs::metadata(dir.join("new output/bin/program"))
+            .unwrap()
+            .mode()
+            & 0o777,
+        0o751
+    );
+    fs::remove_dir_all(dir).expect("cleanup");
+}
+
+#[test]
+fn install_reports_invalid_paths_with_context() {
+    let dir = test_path("install-errors");
+    fs::create_dir_all(dir.join("tree")).expect("create directory source");
+    fs::write(dir.join("program"), "program").expect("create file source");
+
+    for (args, expected) in [
+        ("program/ output", "Remove the trailing slash"),
+        ("program program", "must be a directory"),
+        ("tree tree/child", "inside the source directory"),
+        ("missing output", "Check that the source exists"),
+        ("program", "expects a source and a destination directory"),
+    ] {
+        let source = format!("run:\n  @install {args}\n");
+        let parsed = parse_task_file(&source, Path::new("cjtasks")).expect("parse install task");
+        let err = run_task_from_dir(&dir, &parsed, "run", &mut minimal_env()).unwrap_err();
+        assert!(err.to_string().contains(expected), "{err}");
+    }
+
+    assert!(!dir.join("tree/child").exists());
+    fs::remove_dir_all(dir).expect("cleanup");
+}

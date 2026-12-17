@@ -267,7 +267,7 @@ fn rejects_pasted_shell_line_continuations_and_env_prefixes() {
     )
     .expect_err("shell line continuation should fail");
     let message = continuation.to_string();
-    assert!(message.contains("line continuations"));
+    assert!(message.contains("task lines do not run through a shell"));
     assert!(message.contains("@shell"));
     assert!(message.contains("@export"));
 

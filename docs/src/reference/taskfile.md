@@ -15,13 +15,15 @@ The simplest taskfile defines a task name and a command:
 
 ```cjtasks
 hello:
-  echo "hello world"
+  echo hello world
 ```
 
 Run the task from the same directory:
 ```shell
 cj hello
 ```
+
+The commands inside the task definition are run one line at a time. Commands are found using the system's path. In the previous example, `echo` was found using the systems path and executed with the arguments specified, "hello" and "world".
 
 Running `cj` without arguments displays the available tasks:
 
@@ -46,9 +48,11 @@ goodbye:
 
 ## Command Lines
 
-Tasks are bash-like in that they resemble `bash` commands, and most of the time
-you should be able to just use any bash command as a task. However, CJTaskrunner is not a shell, nor does it run commands through the shell. Insteads, commands are split
-into arguments before invoking them on the named executable. Variables are
+Tasks are bash-like in that their contents resemble `bash` commands, and most of the time
+you should be able to just use any bash command as a task. However, CJTaskrunner is not a shell, nor does it run commands through the shell.
+
+Instead, commands are split
+into arguments before invoking them directly on the named executable. Variables are
 substituted before the command is run, so the command will only see the resolved
 value.
 
@@ -56,6 +60,12 @@ Glob arguments will not work because they are not expanded by CJTaskrunner and
 they will not be seen by a shell. So you cannot have a task for example `ls *`
 because the `*` is a `bash` token that expands to a list of file names before
 being sent to `ls`.
+
+Since CJTaskrunner doesn't do shell substitutions you don't need to use quotation marks to pass arguments that contain characters that normally would have been expanded by the shell. For example you can pass a regex directly to the `grep` command:
+
+```shell
+grep error.*timeout app.log
+```
 
 However, if you do need to use shell-specific features, you can use the [`@shell`](directives.md#shell) directive. This should be avoided whenever possible as it couples your taskfiles to your shell. Instead we recommend either putting your shell-specific commands into a shell script, or if your needs are simple enough, use CJTaskrunner directives.
 

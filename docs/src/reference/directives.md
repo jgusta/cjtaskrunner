@@ -67,6 +67,7 @@ indentation relative to the directive line.
 - [`@env:`](#env) - declare taskfile environment entries.
 - [`@set`](#set) - set a runtime variable or capture block output.
 - [`@export`](#export) - export a runtime variable to child processes.
+- [`@addpath`](#addpath) - prepend a directory to the exported PATH.
 - [`@unset`](#unset) - remove a runtime variable and export.
 - [`@version`](#version) - declare a component version.
 - [`@patch`](#patch) - patch-bump a declared component version.
@@ -83,6 +84,7 @@ indentation relative to the directive line.
 - [`@mkdir`](#mkdir) - create directories.
 - [`@cp`](#cp) - copy files.
 - [`@cpdir`](#cpdir) - copy directories.
+- [`@install`](#install) - install a file or directory contents into a directory.
 - [`@zip`](#zip) - create a zip archive.
 - [`@unzip`](#unzip) - extract a zip archive.
 - [`@rename`](#rename) - rename a file or directory.
@@ -905,6 +907,25 @@ serve:
 shared with later task contexts, including calling tasks after subordinate
 `@task` or `@await` work returns.
 
+<a id="addpath"></a>
+
+### `@addpath`
+
+```text
+@addpath <path>
+```
+
+Prepend a single directory to `PATH` for later commands. Relative paths resolve
+from the task's current working directory. The directory may be created later.
+Like `@export`, the change carries back to the calling task after `@task` or
+`@await` returns and applies to later child processes. Quote paths with spaces.
+
+```cjtasks
+build:
+  @addpath tools/bin
+  project-build
+```
+
 <a id="unset"></a>
 
 ### `@unset`
@@ -1154,6 +1175,29 @@ package:
 `@cpdir source... destination` copies directories recursively. A trailing slash
 on a source copies that directory's contents into the destination. Multiple
 sources require a directory destination.
+
+<a id="install"></a>
+
+### `@install`
+
+```text
+@install <source>[/] <destination>
+```
+
+Copy a source into a destination directory. Missing destination directories
+are created with mode `755` and the current user's ownership and group on
+Unix. Existing directories keep their permissions.
+
+A directory source copies its contents, including subdirectories, with or
+without a trailing slash. A file source must have no trailing slash. It is
+copied with its original name and executable permissions are added on Unix.
+Both paths are relative to the task's current directory unless absolute.
+
+```cjtasks
+install:
+  @install target/release/cj "$HOME/.local/bin"
+  @install assets/ dist/assets
+```
 
 <a id="zip"></a>
 

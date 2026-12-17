@@ -1063,7 +1063,7 @@ pub(crate) fn task_expression_syntax_error(text: &str) -> Option<&'static str> {
         || (!trimmed.starts_with('@') && starts_with_shell_env_assignment(trimmed))
     {
         Some(
-            "task lines do not run through a shell, so line continuations and NAME=value command prefixes are not supported; use @shell with the command on one line, or @export NAME value before the command",
+            "task lines do not run through a shell and NAME=value command prefixes are not supported; use @env: to set multiple variables or use @export <NAME> <value> to set variables or use @shell <command> if you must use shell features",
         )
     } else {
         None

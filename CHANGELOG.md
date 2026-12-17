@@ -19,12 +19,13 @@
 
 ### Added
 
+- Use `@install <source> <destination>` to copy a file and make it executable, or copy a directory’s contents. Missing destination directories are created with mode `755` on Unix.
+- Use `@addpath <path>` to prepend a directory to `PATH` for subsequent commands. The change follows the same scope as `@export`.
+
 ### Fixed
 
 - `cj --format` aligns backslash continuations one level deeper than the first line without changing how the parser joins the command.
 - The language server now checks continued lines as a single logical line, so indentation on a continuation no longer triggers mixed-indentation diagnostics.
-
-### Changed
 
 ### Meta
 
