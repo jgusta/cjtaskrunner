@@ -19,6 +19,7 @@
 
 ### Added
 
+- Use `@eval` to select the `patch`, `minor`, `major`, `pre`, or `release` version directive by name. Pass a version name and, for `pre`, a prerelease value.
 - Use `@install <source> <destination>` to copy a file and make it executable, or copy a directory’s contents. Missing destination directories are created with mode `755` on Unix.
 - Use `@addpath <path>` to prepend a directory to `PATH` for subsequent commands. The change follows the same scope as `@export`.
 
@@ -28,6 +29,8 @@
 - The language server now checks continued lines as a single logical line, so indentation on a continuation no longer triggers mixed-indentation diagnostics.
 
 ### Meta
+
+- Run `cj extension:bump <level>` to update the extension version and promote its changelog entries.
 
 - CHANGELOG.md is now fully automated.
 

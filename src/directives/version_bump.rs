@@ -1,4 +1,3 @@
-use crate::command_text::interpolate_argv;
 use crate::runner::ExecutionContext;
 use crate::runtime::{BumpKind, RuntimeEnv};
 use crate::version::bump_taskfile_version;
@@ -7,11 +6,10 @@ use crate::{CjError, CjResult};
 pub(super) fn execute_version_bump_directive(
     ctx: &mut ExecutionContext<'_>,
     operation: &str,
-    args: &str,
+    argv: &[String],
     line_number: usize,
 ) -> CjResult<()> {
-    let argv = interpolate_argv(args, &ctx.env.vars)?;
-    let (name, prerelease) = match (operation, argv.as_slice()) {
+    let (name, prerelease) = match (operation, argv) {
         ("pre", [name, prerelease]) => (name, Some(prerelease.as_str())),
         ("pre", _) => {
             return Err(CjError::new(format!(

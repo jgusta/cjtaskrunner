@@ -1097,8 +1097,11 @@ fn starts_with_shell_env_assignment(text: &str) -> bool {
     validate_env_name(name).is_ok()
 }
 
-fn is_version_bump_directive(name: &str) -> bool {
-    matches!(name, "patch" | "minor" | "major" | "pre" | "release")
+pub(crate) fn is_version_bump_directive(name: &str) -> bool {
+    matches!(
+        name,
+        "patch" | "minor" | "major" | "pre" | "release" | "eval"
+    )
 }
 
 fn validate_awaits(

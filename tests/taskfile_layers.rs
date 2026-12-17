@@ -82,10 +82,16 @@ fn overlays_cannot_declare_versions_or_bump_them() {
 
     let bump_dir = temp_dir("layer-bump");
     fs::write(bump_dir.join("cjtasks"), "@version cli 1.0.0\n").unwrap();
-    fs::write(bump_dir.join("local.cjtasks"), "release:\n  @patch cli\n").unwrap();
-    let bump = run_cj(&bump_dir, &[]);
-    assert!(String::from_utf8_lossy(&bump.stderr)
-        .contains("version bump directives are only allowed in cjtasks"));
+    for directive in ["@patch cli", "@eval patch cli"] {
+        fs::write(
+            bump_dir.join("local.cjtasks"),
+            format!("release:\n  {directive}\n"),
+        )
+        .unwrap();
+        let bump = run_cj(&bump_dir, &[]);
+        assert!(String::from_utf8_lossy(&bump.stderr)
+            .contains("version bump directives are only allowed in cjtasks"));
+    }
 }
 
 #[test]

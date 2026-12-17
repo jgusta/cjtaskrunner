@@ -16,7 +16,8 @@ install:
   @set INSTALL_DIR $HOME/.local/bin
   @if "${XDG_BIN_HOME?}" != ""
     @set INSTALL_DIR $XDG_BIN_HOME
-  @install target/release/cj "$INSTALL_DIR"
+  @mkdir "$INSTALL_DIR"
+  install -m 755 target/release/cj "$INSTALL_DIR/cj"
 
 release:
   @desc prepare and publish CLI releases
@@ -73,6 +74,10 @@ extension:
     "editors/vscode-cjtaskrunner".
     outputs to "dist/cjtaskrunner-vscode.vsix"
   @selfhelp
+  bump (LEVEL):
+    @desc bump the extension version and promote its changelog
+    @task _bump $LEVEL extension
+
   package:
     @desc build the vsix package
     @cd editors/vscode-cjtaskrunner
@@ -82,8 +87,7 @@ extension:
     @mkdir dist
     @cd editors/vscode-cjtaskrunner
     npm run compile
-    npx @vscode/vsce package --allow-missing-repository --out \
-      ../../dist/cjtaskrunner-vscode.vsix
+    npx @vscode/vsce package --allow-missing-repository --out ../../dist/cjtaskrunner-vscode.vsix
 
   install:
     @desc install the extension locally. builds first.
@@ -100,7 +104,7 @@ extension:
 _bump (LEVEL, PACKAGE):
   @desc Increment and propagate version number
   @if-not-in $LEVEL patch minor major release
-    @stop expected VLEV to be patch, minor, major, or release
+    @stop expected LEVEL to be patch, minor, major, or release
   @if-not-in $PACKAGE cli extension
     @stop expected PACKAGE to be cli or extension
   @switch $LEVEL

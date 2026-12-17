@@ -14,7 +14,12 @@ pub(crate) enum ArgumentRule {
     BumpKindCondition,
     VersionBump,
     PreBump,
+    Eval,
 }
+
+pub(crate) const EVAL_DIRECTIVES: [&str; 5] = ["patch", "minor", "major", "pre", "release"];
+pub(crate) const EVAL_SYNTAX: &str =
+    "@eval expects <patch|minor|major|release> <version-name> or pre <version-name> <prerelease>";
 
 pub(crate) struct DirectiveInfo {
     pub(crate) name: &'static str,
@@ -74,8 +79,8 @@ macro_rules! directives {
 }
 
 use ArgumentRule::{
-    Any, AtLeast, BumpKindCondition, BumpedCondition, Exactly, Export, IfCondition, IfInCondition,
-    None, PreBump, Set, Variable, VersionBump, VersionCondition,
+    Any, AtLeast, BumpKindCondition, BumpedCondition, Eval, Exactly, Export, IfCondition,
+    IfInCondition, None, PreBump, Set, Variable, VersionBump, VersionCondition,
 };
 
 directives!(
@@ -175,6 +180,7 @@ directives!(
         Exactly(2)
     ),
     ("patch", "Patch a taskfile @version header.", VersionBump),
+    ("eval", "Run an allowed version directive by name.", Eval),
     (
         "minor",
         "Minor-bump a taskfile @version header.",

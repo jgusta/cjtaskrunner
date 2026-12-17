@@ -6,7 +6,7 @@ use crate::command_text::split_words;
 use crate::command_text::{interrupted, run_direct_command};
 use crate::directives::{execute_directive, find_block_end, split_directive};
 use crate::runtime::{CwdState, OutputMode, RuntimeEnv, CAPTURED_OUTPUT};
-use crate::task_file::{validate_task_name, TaskFile, TaskLine};
+use crate::task_file::{is_version_bump_directive, validate_task_name, TaskFile, TaskLine};
 use crate::{CjError, CjResult};
 
 pub(crate) const MAX_EXECUTION_STEPS: usize = 100_000;
@@ -201,7 +201,7 @@ fn validate_await_safe_task(
             continue;
         };
         let (name, args) = split_directive(rest);
-        if matches!(name, "patch" | "minor" | "major" | "pre" | "release") {
+        if is_version_bump_directive(name) {
             return Err(CjError::new(format!(
                 "line {}: task {task_name} is used by @await and cannot use @{name}",
                 line.line_number

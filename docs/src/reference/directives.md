@@ -75,6 +75,7 @@ indentation relative to the directive line.
 - [`@major`](#major) - major-bump a declared component version.
 - [`@pre`](#pre) - prerelease-bump a declared component version.
 - [`@release`](#release) - remove prerelease from a declared component version.
+- [`@eval`](#eval) - run an allowed version directive by name.
 
 ### Files And Directories
 
@@ -1047,6 +1048,30 @@ and prerelease identifier are interpolated before validation.
 ```
 
 `@release name` removes the prerelease part.
+
+<a id="eval"></a>
+
+### `@eval`
+
+```text
+@eval <name> [...args]
+```
+
+Run a version directive by its bare name. The name can be `patch`, `minor`,
+`major`, `pre`, or `release`. Each takes a declared version name, and
+`pre` also takes a prerelease value. Both the directive name and its arguments can use variable
+interpolation. The selected directive applies its usual validation and bump
+rules.
+
+```cjtasks
+@version app 1.2.3
+
+bump (LEVEL):
+  @eval $LEVEL app
+
+prerelease (LABEL):
+  @eval pre app $LABEL
+```
 
 <a id="version-bump-rules"></a>
 

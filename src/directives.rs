@@ -4,6 +4,7 @@ use std::path::Path;
 use crate::command_text::{
     interpolate_argv, interpolate_shell_text, interpolate_text, run_open_url, run_shell_command,
 };
+use crate::directive_info::{EVAL_DIRECTIVES, EVAL_SYNTAX};
 use crate::help_output::format_task_help;
 use crate::runner::{execute_block, execute_block_capture, run_task_inner, ExecutionContext};
 use crate::runtime::QuoteMode;
@@ -318,8 +319,27 @@ pub(crate) fn execute_directive(
             "line {}: @version can only be used as a top-level header",
             lines[*index].line_number
         ))),
-        "patch" | "minor" | "major" | "pre" | "release" => {
-            execute_version_bump_directive(ctx, name, args, lines[*index].line_number)?;
+        "patch" | "minor" | "major" | "pre" | "release" | "eval" => {
+            let line = lines[*index].line_number;
+            let argv = interpolate_argv(args, &ctx.env.vars)?;
+            let (operation, operands) = if name == "eval" {
+                match argv.split_first() {
+                    Some((operation, operands))
+                        if EVAL_DIRECTIVES.contains(&operation.as_str()) =>
+                    {
+                        (operation.as_str(), operands)
+                    }
+                    Some((operation, _)) => {
+                        return Err(CjError::new(format!(
+                            "line {line}: @eval cannot run '{operation}'. {EVAL_SYNTAX}"
+                        )));
+                    }
+                    None => return Err(CjError::new(format!("line {line}: {EVAL_SYNTAX}"))),
+                }
+            } else {
+                (name, argv.as_slice())
+            };
+            execute_version_bump_directive(ctx, operation, operands, line)?;
             *index += 1;
             Ok(0)
         }

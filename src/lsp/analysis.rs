@@ -6,7 +6,7 @@ use super::{Analysis, LspSection, LspTaskContext, TaskDef};
 use crate::command_text::{
     contains_variable_interpolation, split_words, unescape_variable_literals, variable_references,
 };
-use crate::directive_info::{directive, ArgumentRule};
+use crate::directive_info::{directive, ArgumentRule, EVAL_DIRECTIVES, EVAL_SYNTAX};
 use crate::directives::parse_variable_name_token;
 use crate::task_file::{
     collapse_line_continuations, directive_syntax_error, parse_nested_task_header,
@@ -769,6 +769,22 @@ fn analyze_task_expression(
         ArgumentRule::PreBump => {
             analyze_pre_bump_args(analysis, line_number, indent, expression, args)
         }
+        ArgumentRule::Eval => match split_words(args).as_deref() {
+            Ok([operation, version, operands @ ..])
+                if (contains_variable_interpolation(operation) && operands.len() <= 1)
+                    || (EVAL_DIRECTIVES.contains(&operation.as_str())
+                        && operands.len() == usize::from(operation == "pre")) =>
+            {
+                record_static_bump_version(analysis, line_number, indent, expression, version);
+            }
+            _ => push_diagnostic(
+                analysis,
+                line_number,
+                indent,
+                indent + expression.len(),
+                EVAL_SYNTAX,
+            ),
+        },
         _ => {}
     }
 
