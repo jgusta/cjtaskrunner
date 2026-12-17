@@ -17,6 +17,8 @@
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-17
+
 ### Added
 
 - Use `@eval` to select the `patch`, `minor`, `major`, `pre`, or `release` version directive by name. Pass a version name and, for `pre`, a prerelease value.
