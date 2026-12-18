@@ -40,8 +40,8 @@ release:
     scripts/release-cli publish $VERSION_CLI
   show:
     @desc inspect the prepared CLI release commit and tag
-    git show --stat HEAD
-    git show v$VERSION_CLI
+    git --no-pager show --stat HEAD
+    git --no-pager show v$VERSION_CLI
   _checks:
     cargo fmt --check
     cargo test --locked
