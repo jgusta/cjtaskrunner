@@ -14,7 +14,7 @@
 
 ## About CJTaskrunner
 
-Designed for lazy people, CJTaskrunner is a lightweight command-line task runner for Linux and macOS. It does not expect you to learn it's syntax; it has a near-zero learning curve. The `cjtasks` file acts as one catalog for a repository's development, build, and release workflows. It is the `README.md` of task files.
+CJTaskrunner is a lightweight command-line task runner for Linux and macOS with a simple, safe, and predictable interface. The `cjtasks` file acts as one catalog for a repository's development, build, and release workflows. It is the `README.md` of task files.
 
 ### Why use CJTaskrunner instead of `just`?
 
@@ -112,7 +112,7 @@ build:
   @desc build for release using npm
   npm run build
 dev:
-	@desc build for development and start preview
+  @desc build for development and start preview
   npm run dev
 ```
 
