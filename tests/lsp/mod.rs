@@ -1,0 +1,21 @@
+use super::*;
+
+include!("lsp_and_editor_outline_share_taskfile_fixture.rs");
+include!("lsp_analyzes_multiple_diagnostics_and_symbols.rs");
+include!("lsp_rejects_late_header_entries.rs");
+include!("lsp_allows_env_and_help_task_names.rs");
+include!("lsp_accepts_desc_text.rs");
+include!("lsp_accepts_help_colon_block.rs");
+include!("lsp_accepts_consistent_tabs_and_rejects_mixed_indentation.rs");
+include!("lsp_joins_continuations_before_checking_shell_env_prefixes.rs");
+include!("lsp_ignores_indentation_inside_continuations.rs");
+include!("lsp_rejects_variables_in_descriptions_and_help_text.rs");
+include!("lsp_accepts_selfhelp_directive.rs");
+include!("lsp_validates_if_membership_conditions.rs");
+include!("lsp_analyzes_nested_task_blocks.rs");
+include!("lsp_analyzes_task_arguments_without_changing_symbol_names.rs");
+include!("lsp_reports_invalid_task_argument_declarations.rs");
+include!("lsp_rejects_task_groups_deeper_than_one_nested_level.rs");
+include!("lsp_document_symbols_are_nested_and_span_task_blocks.rs");
+include!("lsp_accepts_version_headers_and_bump_directives.rs");
+include!("lsp_validates_eval_prerelease_operands.rs");

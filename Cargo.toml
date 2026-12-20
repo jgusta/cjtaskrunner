@@ -8,6 +8,14 @@ authors = ["jgusta"]
 homepage = "https://github.com/jgusta"
 repository = "https://github.com/jgusta/cjtaskrunner"
 
+[lib]
+doctest = false
+
+[[bin]]
+name = "cj"
+path = "src/bin/cj.rs"
+test = false
+
 [dependencies]
 ctrlc = "3.5.1"
 fancy-regex = "0.19.2"

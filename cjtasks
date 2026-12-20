@@ -10,6 +10,10 @@ build:
   @desc build cli
   cargo build --bin cj
 
+test:
+  @desc run the Rust test suite
+  cargo test --locked
+
 install:
   @desc build and install cli
   cargo build --release --locked --bin cj --target-dir target
@@ -37,14 +41,13 @@ release:
     scripts/release-cli commit-tag $VERSION_CLI
   publish:
     @desc atomically push the prepared CLI release commit and tag
-    scripts/release-cli publish $VERSION_CLI
+    scripts/release-cli publish
   show:
     @desc inspect the prepared CLI release commit and tag
-    git --no-pager show --stat HEAD
-    git --no-pager show v$VERSION_CLI
+    scripts/release-cli show
   _checks:
     cargo fmt --check
-    cargo test --locked
+    @task test
     cargo clippy --all-targets --all-features --locked -- -D warnings
     @cd editors/vscode-cjtaskrunner
     npm ci

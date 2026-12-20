@@ -81,14 +81,19 @@ require_new_tag() {
     fi
 }
 
-require_release_tag_at_head() {
+require_release_tag() {
     tag=$1
     git rev-parse -q --verify "refs/tags/$tag" >/dev/null ||
         die "tag $tag does not exist"
     [ "$(git cat-file -t "refs/tags/$tag")" = "tag" ] ||
         die "tag $tag must be annotated"
-    [ "$(git rev-parse "refs/tags/$tag^{}")" = "$(git rev-parse HEAD)" ] ||
-        die "tag $tag does not point to HEAD"
+    git rev-parse -q --verify "refs/tags/$tag^{commit}" >/dev/null ||
+        die "tag $tag must point to a commit"
+}
+
+latest_release_tag() {
+    git -c versionsort.suffix=- tag --list --sort=-version:refname 'v[0-9]*.[0-9]*.[0-9]*' |
+        sed -n '1p'
 }
 
 require_only_version_changes() {
@@ -134,16 +139,13 @@ commit_tag() {
 }
 
 publish() {
-    require_version "$@"
-    version=$1
-    tag="v$version"
-
     require_clean
     require_main
+    tag=$(latest_release_tag)
+    [ -n "$tag" ] || die "no CLI release tag found"
+    require_release_tag "$tag"
     fetch_origin
     require_origin_ancestor
-    verify_versions "$version"
-    require_release_tag_at_head "$tag"
     if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
         die "tag $tag already exists on origin"
     fi
@@ -168,9 +170,18 @@ case "${1:-}" in
         ;;
     publish)
         shift
-        publish "$@"
+        [ "$#" -eq 0 ] || die "publish takes no arguments"
+        publish
+        ;;
+    show)
+        shift
+        [ "$#" -eq 0 ] || die "show takes no arguments"
+        tag=$(latest_release_tag)
+        [ -n "$tag" ] || die "no CLI release tag found"
+        git --no-pager show --stat HEAD
+        git --no-pager show "refs/tags/$tag"
         ;;
     *)
-        die "usage: scripts/release-cli <preflight|verify|commit-tag|publish> [version]"
+        die "usage: scripts/release-cli <preflight|verify|commit-tag|publish|show> [version]"
         ;;
 esac

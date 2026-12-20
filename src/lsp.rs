@@ -9,6 +9,7 @@ use tower_lsp::{Client, LanguageServer, LspService, Server};
 use crate::directive_info::{directive_description, DIRECTIVES};
 use crate::formatter::format_taskfile_source;
 
+#[path = "lsp_analysis.rs"]
 mod analysis;
 use analysis::{
     analyze, byte_index_for_utf16_col, document_symbols, full_document_range, line_at,
@@ -273,4 +274,5 @@ impl Backend {
 }
 
 #[cfg(test)]
+#[path = "../tests/lsp/mod.rs"]
 mod tests;

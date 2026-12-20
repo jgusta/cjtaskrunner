@@ -50,4 +50,5 @@ pub use cli::run_cli;
 pub use task_file::{parse_task_file, TaskFile};
 
 #[cfg(test)]
+#[path = "../tests/lib_tests/mod.rs"]
 mod lib_tests;
