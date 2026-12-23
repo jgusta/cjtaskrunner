@@ -1,15 +1,7 @@
 # Taskfile Format
 
-## Filesystem
-
 A CJTaskrunner taskfile is a plain-text file named `cjtasks`.
 
-The CLI does not search parent or child directories.
-
-CJTaskrunner uses the taskfile's directory as the project root. Relative paths
-inside the taskfile are resolved from that directory.
-
-## File syntax
 
 The simplest taskfile defines a task name and a command:
 
@@ -23,7 +15,23 @@ Run the task from the same directory:
 cj hello
 ```
 
-The commands inside the task definition are run one line at a time. Commands are found using the system's path. In the previous example, `echo` was found using the systems path and executed with the arguments specified, "hello" and "world".
+CJTaskrunner uses the taskfile's directory as the project root. Relative paths inside the taskfile are resolved from that directory. The CLI does not search parent or child directories.
+
+## File syntax
+
+### Task definition
+
+CJTaskrunner uses a small domain-specific language. 
+
+The language is line-based and indentation-sensitive. There are two spaces per indentation level. A task definition starts with a label name and a colon. The definition is the indented block below it. 
+
+When we refer to a line in these documents, we are including any indentation that comes before anything else.
+
+The commands inside the task definition are run one line at a time. Commands are found using the system's path. Commands are directly invoked without the system's shell.
+
+In the previous example, `echo` was found using the systems path and executed with the arguments specified, "hello" and "world".
+
+### Displaying tasks
 
 Running `cj` without arguments displays the available tasks:
 
@@ -32,7 +40,19 @@ Running `cj` without arguments displays the available tasks:
 Tasks in /Users/me/my-project/cjtasks:
   hello
 ```
+### Directives
 
+In addition to task definitions, the other main construct of CJTaskrunner is the directive. Directives are built-in commands designed only to provide convenience to your task running. 
+
+To keep CJTaskrunner simple, you can expect the following conventions:
+- A directive starts at the beginning of its line with an `@` symbol and its name. It must always be the first thing on it's line
+- Directives don't 'return' values other than exit codes. They cannot be used in the middle of a line or to inject values into a command.
+- Everything that follows a directive on a line is an argument for the directive.
+- Arguments for directives if any, are always input to be operated on: strings, paths or task names. They never change the behavior of the directive itself, i.e. there are no options or subcommands.
+
+You can however create tasks that take input strings. You may alter the behavior of your task based on those inputs if you wish. But directives are set in their ways.
+
+Your first directive will likely be [`@desc`](directives.md#desc).
 Adding [`@desc`](directives.md#desc) to a task displays a short description in the summary:
 
 In the `cjtasks` file:
@@ -45,6 +65,31 @@ goodbye:
   @desc prints "goodbye" and exits
   echo "goodbye"
 ```
+
+For the complete list of directives yoy can use `cj --directives` on the command line for a list, of `cj --directives <name>` for the syntax of a specific directive. You can use `cj -d` or `cj -d <name>` as a shorthand.
+
+### Top-level entries
+
+Top-level entries in the task file are task definitions, [`@help:`](directives.md#help), [`@env:`](directives.md#env), or [`@version`](directives.md#version)
+headers.
+
+Blank lines are ignored. Comment-only lines start with optional indentation
+followed by `#` and are ignored.
+
+Top-level entries are either:
+
+- `@version <name> <value>`
+- `@help:`
+- `@env:`
+- `<task-name>:`
+- `<task-name> (<argument>, ...):`
+
+Indented entries must use full indentation levels. A file may not mix leading
+spaces and leading tabs for indentation. Run `cj --format` to normalize
+indentation to spaces.
+
+Inline comments are not stripped. `echo # hi` passes `#` and `hi` as command arguments.
+
 
 ## Command Lines
 
@@ -68,66 +113,6 @@ grep error.*timeout app.log
 ```
 
 However, if you do need to use shell-specific features, you can use the [`@shell`](directives.md#shell) directive. This should be avoided whenever possible as it couples your taskfiles to your shell. Instead we recommend either putting your shell-specific commands into a shell script, or if your needs are simple enough, use CJTaskrunner directives.
-
-CJTaskrunner uses a small domain-specific language, so taskfiles require no
-language runtime unless you use [`@shell`](directives.md#shell) in which case it depends on the operating system shell.
-
-The language is line-based and indentation-sensitive. The official format uses
-two spaces per indentation level. The parser also accepts one leading tab per
-level when the whole file uses tabs consistently. Indented lines beneath a
-header form a block. Task definitions may nest one level.
-
-Top-level entries are task definitions, [`@help:`](directives.md#help), [`@env:`](directives.md#env), or [`@version`](directives.md#version)
-headers.
-
-Blank lines are ignored. Comment-only lines start with optional indentation
-followed by `#` and are ignored.
-
-Top-level entries are either:
-
-- `@version <name> <value>`
-- `@help:`
-- `@env:`
-- `<task-name>:`
-- `<task-name> (<argument>, ...):`
-
-Indented entries must use full indentation levels. A file may not mix leading
-spaces and leading tabs for indentation. Run `cj --format` to normalize
-indentation to spaces.
-
-Inline comments are not stripped. `echo # hi` passes `#` and `hi` as command arguments.
-
-## Taskfile Discovery
-
-When discovering inside a directory, CJTaskrunner loads `cjtasks` as the base
-file when it exists. It then loads existing overlays from lowest to highest
-precedence:
-
-1. `cjtasks`
-2. `production.cjtasks`
-3. `staging.cjtasks`
-4. `development.cjtasks`
-5. `local.cjtasks`
-
-Before validation and execution, CJTaskrunner flattens the selected files into
-one effective taskfile.
-
-Task definitions from a higher precedence replace lower ones, but must have the
-same number of arguments. Tasks not replaced by a higher layer remain available,
-and cross-layer task references are valid.
-
-The bottom file must be named `cjtasks` and is the base layer if it exists. This
-is the only layer that can hold [`@version`](directives.md#version) directives, and any version related
-directives use the `@version` from the base layer.
-
-You can overwrite a parent task alone and it will still inherit subtasks. You
-can overwrite subtasks as well, but due to the way they are defined, you will
-also need to overwrite the parent task. A syntax to extend subtasks may be added
-in the future.
-
-Environment entries replace lower entries by name. Optionality (`:` or `?:`) is overwritten as well.
-
-The highest-precedence [`@help:`](directives.md#help) block wins.
 
 ## Tasks
 
@@ -174,16 +159,28 @@ Execution stops on first non-zero status unless a *same-level* [`@or`](directive
 
 Execution stops with an error after 100,000 task steps as possible infinite-loop protection.
 
-Semicolons split multiple *same-level* expressions on one physical line.
-Semicolons inside single or double quotes are preserved.
-
-Semicolons *cannot* replace a newline where an indentation increase follows immediately.
+Semicolons separate expressions on one line. Normally the next expression
+stays at the same indentation level. When a block directive is followed by a
+semicolon, one or more spaces, and another directive beginning with `@`,
+the rest of that line is its body, indented
+one level deeper. A block directive inside that body can open another nested
+body. The next line starts at its written indentation. Semicolons inside
+quotes or escaped with a backslash are preserved.
 
 ```cjtasks
 run:
   @set MODE prod; @if $MODE == prod
     cargo build --release
+
+ship:
+  @task test
+  @and; @task build
+  @and; @task deploy
 ```
+
+The two `@and` blocks in `ship` are siblings. Putting all three task calls
+on one line as `@task test; @and; @task build; @and; @task deploy` nests the
+second `@and` inside the first.
 
 A taskfile line ending in `\` immediately before a line break continues on the
 next physical line. The next line's leading spaces and tabs are removed before
@@ -313,3 +310,36 @@ Rules:
 
 CJTaskrunner does not support shell-style command substitution, arithmetic
 expansion, pattern replacement, or nested expansion.
+
+
+## Taskfile Discovery
+
+When discovering inside a directory, CJTaskrunner loads `cjtasks` as the base
+file when it exists. It then loads existing overlays from lowest to highest
+precedence:
+
+1. `cjtasks`
+2. `production.cjtasks`
+3. `staging.cjtasks`
+4. `development.cjtasks`
+5. `local.cjtasks`
+
+Before validation and execution, CJTaskrunner flattens the selected files into
+one effective taskfile.
+
+Task definitions from a higher precedence replace lower ones, but must have the
+same number of arguments. Tasks not replaced by a higher layer remain available,
+and cross-layer task references are valid.
+
+The bottom file must be named `cjtasks` and is the base layer if it exists. This
+is the only layer that can hold [`@version`](directives.md#version) directives, and any version related
+directives use the `@version` from the base layer.
+
+You can overwrite a parent task alone and it will still inherit subtasks. You
+can overwrite subtasks as well, but due to the way they are defined, you will
+also need to overwrite the parent task. A syntax to extend subtasks may be added
+in the future.
+
+Environment entries replace lower entries by name. Optionality (`:` or `?:`) is overwritten as well.
+
+The highest-precedence [`@help:`](directives.md#help) block wins.
