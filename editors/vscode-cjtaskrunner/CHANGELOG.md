@@ -5,6 +5,8 @@ Add entries under `Unreleased` as changes land. The extension version bump moves
 
 ## Unreleased
 
+## [0.2.1] - 2026-12-23
+
 ### Added
 
 - Offer directive completions after semicolons, including inside inline blocks.
