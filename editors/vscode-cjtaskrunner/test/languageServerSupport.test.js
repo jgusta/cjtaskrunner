@@ -2,6 +2,7 @@ const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { directivePrefix } = require("../out/directiveTopics");
 const {
   executableResolutionError,
   languageServerEnvironment,
@@ -10,6 +11,13 @@ const {
 } = require("../out/languageServerSupport");
 
 const workspaceRoot = path.join(path.sep, "repo", "workspace");
+
+for (const line of ["  @and; @ta", "  @task test; @and; @ta", '  @echo "x;y"; @ta']) {
+  assert.strictEqual(directivePrefix(line, line.length), "@ta");
+}
+for (const line of ['  @echo "x; @ta', String.raw`  @echo x\; @ta`]) {
+  assert.strictEqual(directivePrefix(line, line.length), undefined);
+}
 
 assert.deepStrictEqual(
   resolveExecutablePath({

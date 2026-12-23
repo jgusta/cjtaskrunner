@@ -5,6 +5,14 @@ Add entries under `Unreleased` as changes land. The extension version bump moves
 
 ## Unreleased
 
+### Added
+
+- Offer directive completions after semicolons, including inside inline blocks.
+
+### Fixed
+
+- Keep the next line at the current indentation after a completed inline block such as `@and; @task build`. Running inline blocks requires CJTaskrunner CLI 0.5.2 or later.
+
 ## [0.1.4] - 2026-12-16
 
 ### Added

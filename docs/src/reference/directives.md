@@ -387,6 +387,8 @@ status `1`, stopping normal task execution unless a same-level `@or` handles it.
 ```text
 @and
   <task body>
+
+@and; @<directive> [<arguments>]
 ```
 
 ```cjtasks
@@ -398,6 +400,8 @@ build:
 
 `@and` runs its indented block only when the previous same-level expression
 returned status `0`. It takes no arguments. When skipped, it returns status `1`.
+
+Use `@and; @task build` to put the block body on the same line.
 
 <a id="or"></a>
 

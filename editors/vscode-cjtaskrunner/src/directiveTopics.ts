@@ -1,7 +1,9 @@
 const VERSION_BUMPS = new Set(["patch", "minor", "major", "pre", "release"]);
 
 export function directivePrefix(line: string, column: number): string | undefined {
-  return /^\s*(@[a-z-]*)$/i.exec(line.slice(0, column))?.[1];
+  // Skip complete expressions, including quoted and escaped semicolons.
+  return /^(?:(?:\\.|"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*'|[^;'"\\])*;)*[ \t]*(@[a-z-]*)$/i
+    .exec(line.slice(0, column))?.[1];
 }
 
 export function directiveTopics(source: string) {

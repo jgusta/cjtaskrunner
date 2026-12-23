@@ -32,7 +32,21 @@ after:quotes:`;
 
 const semicolonSource = `flow:
   false; @or
-  @task build; @and`;
+  @task build; @and
+  @and; @task deploy`;
+
+const languageConfiguration = require("../language-configuration.json");
+for (const pattern of [
+  languageConfiguration.onEnterRules[1].beforeText,
+  languageConfiguration.indentationRules.increaseIndentPattern,
+]) {
+  const increasesIndent = new RegExp(pattern);
+  assert(increasesIndent.test("  @task test; @and"));
+  assert(increasesIndent.test('  @if $MODE == "a;b"'));
+  assert(!increasesIndent.test("  @task test; @and; @task build"));
+  assert(!increasesIndent.test("  @and; @task build"));
+  assert(!increasesIndent.test('  @echo "x; @and"'));
+}
 
 const escapedSemicolonSource = String.raw`run:
   @echo x\; @task fake`;
@@ -381,6 +395,7 @@ async function main() {
   );
 
   const semicolonLines = tokenizeLines(grammar, semicolonSource);
+  assertHasScope(semicolonLines, 3, "deploy", "entity.name.function.task.cjtasks");
   assertHasScope(
     semicolonLines,
     1,

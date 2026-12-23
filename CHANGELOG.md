@@ -17,6 +17,10 @@
 
 ## Unreleased
 
+### Added
+
+- Start an inline block body with a semicolon, spaces, and a directive. For example, `@and; @task build` runs the build only after the preceding expression succeeds.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added
