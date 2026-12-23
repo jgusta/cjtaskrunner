@@ -376,17 +376,6 @@ impl<'a> TaskFileParser<'a> {
                 });
                 return Ok(());
             }
-            if let Some(parsed_awaits) = parse_awaits(text, self.path, line_number)? {
-                self.awaits
-                    .entry(active_task.clone())
-                    .or_default()
-                    .extend(parsed_awaits);
-            }
-        }
-
-        validate_directive_syntax(text, self.path, line_number)?;
-
-        if logical_indent == 2 {
             if let Some(description) = parse_description(text) {
                 reject_metadata_variables(self.path, line_number, "@desc", description)?;
                 self.descriptions
@@ -403,17 +392,31 @@ impl<'a> TaskFileParser<'a> {
             }
         }
 
-        let task = self
-            .tasks
-            .get_mut(&active_task)
-            .expect("current task must exist");
-        for text in split_line_expressions(text) {
-            validate_task_expression_syntax(&text, self.path, line_number)?;
-            task.push(TaskLine {
-                line_number,
-                indent: logical_indent,
-                text,
-            });
+        let mut expression_indent = logical_indent;
+        for (text, followed_by_inline_directive) in line_expression_parts(text) {
+            validate_directive_syntax(text, self.path, line_number)?;
+            validate_task_expression_syntax(text, self.path, line_number)?;
+            if expression_indent == 2 {
+                if let Some(parsed_awaits) = parse_awaits(text, self.path, line_number)? {
+                    self.awaits
+                        .entry(active_task.clone())
+                        .or_default()
+                        .extend(parsed_awaits);
+                }
+            }
+
+            let opens_block = followed_by_inline_directive && opens_inline_block(text);
+            self.tasks
+                .get_mut(&active_task)
+                .expect("current task must exist")
+                .push(TaskLine {
+                    line_number,
+                    indent: expression_indent,
+                    text: text.to_owned(),
+                });
+            if opens_block {
+                expression_indent += 2;
+            }
         }
         Ok(())
     }
@@ -849,47 +852,96 @@ fn finish_help(mut lines: Vec<String>) -> String {
     lines.join("\n")
 }
 
+pub(crate) fn is_block_directive(name: &str) -> bool {
+    matches!(
+        name,
+        "and"
+            | "or"
+            | "if"
+            | "if-not"
+            | "if-in"
+            | "if-not-in"
+            | "else"
+            | "if-exists"
+            | "if-not-exists"
+            | "if-set"
+            | "if-not-set"
+            | "if-version"
+            | "if-not-version"
+            | "if-bumped"
+            | "if-not-bumped"
+            | "if-patch"
+            | "if-minor"
+            | "if-major"
+            | "if-pre"
+            | "if-release"
+            | "if-not-patch"
+            | "if-not-minor"
+            | "if-not-major"
+            | "if-not-pre"
+            | "if-not-release"
+            | "switch"
+            | "case"
+            | "default"
+    )
+}
+
+fn opens_inline_block(text: &str) -> bool {
+    let Some(directive) = text.strip_prefix('@') else {
+        return false;
+    };
+    let (name, args) = split_directive(directive);
+    is_block_directive(name)
+        || match name {
+            "await" | "watch" => true,
+            "return" => args.is_empty(),
+            "set" => args.ends_with(':'),
+            _ => false,
+        }
+}
+
 pub(crate) fn split_line_expressions(text: &str) -> Vec<String> {
+    line_expression_parts(text)
+        .into_iter()
+        .map(|(expression, _)| expression.to_owned())
+        .collect()
+}
+
+fn line_expression_parts(text: &str) -> Vec<(&str, bool)> {
     let mut parts = Vec::new();
-    let mut current = String::new();
+    let mut start = 0;
     let mut quote: Option<char> = None;
     let mut escaped = false;
 
-    for ch in text.chars() {
+    for (offset, ch) in text.char_indices() {
         if escaped {
-            current.push(ch);
             escaped = false;
             continue;
         }
         if ch == '\\' {
-            current.push(ch);
             escaped = true;
             continue;
         }
         match quote {
-            Some(active) if ch == active => {
-                quote = None;
-                current.push(ch);
-            }
-            Some(_) => current.push(ch),
-            None if ch == '\'' || ch == '"' => {
-                quote = Some(ch);
-                current.push(ch);
-            }
+            Some(active) if ch == active => quote = None,
+            None if ch == '\'' || ch == '"' => quote = Some(ch),
             None if ch == ';' => {
-                let trimmed = current.trim();
-                if !trimmed.is_empty() {
-                    parts.push(trimmed.to_string());
+                let expression = text[start..offset].trim();
+                start = offset + 1;
+                if !expression.is_empty() {
+                    let rest = &text[start..];
+                    let followed_by_inline_directive =
+                        rest.starts_with(' ') && rest.trim_start_matches(' ').starts_with('@');
+                    parts.push((expression, followed_by_inline_directive));
                 }
-                current.clear();
             }
-            None => current.push(ch),
+            _ => {}
         }
     }
 
-    let trimmed = current.trim();
-    if !trimmed.is_empty() {
-        parts.push(trimmed.to_string());
+    let expression = text[start..].trim();
+    if !expression.is_empty() {
+        parts.push((expression, false));
     }
     parts
 }

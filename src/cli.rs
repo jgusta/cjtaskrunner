@@ -13,8 +13,8 @@ use crate::project_init::{auto_import_tasks, init_taskfile};
 use crate::runner::run_task;
 use crate::runtime::{CwdState, RuntimeEnv};
 use crate::task_file::{
-    parse_task_file, parse_task_file_layers, split_line_expressions, validate_task_name,
-    EnvEntries, TaskFile,
+    is_block_directive, parse_task_file, parse_task_file_layers, split_line_expressions,
+    validate_task_name, EnvEntries, TaskFile,
 };
 use crate::taskfile_discovery::{existing_taskfile_path, is_recognized_taskfile};
 use crate::{CjError, CjResult};
@@ -604,48 +604,11 @@ fn validate_single_line_task(line: &str) -> CjResult<()> {
             continue;
         };
         let (name, args) = crate::directives::split_directive(rest);
-        if name == "help:"
-            || is_single_line_block_directive(name)
-            || is_set_capture_args(name, args)
-        {
+        if name == "help:" || is_block_directive(name) || is_set_capture_args(name, args) {
             return Err(CjError::new("--run does not accept block directives"));
         }
     }
     Ok(())
-}
-
-fn is_single_line_block_directive(name: &str) -> bool {
-    matches!(
-        name,
-        "and"
-            | "or"
-            | "if"
-            | "if-not"
-            | "if-in"
-            | "if-not-in"
-            | "else"
-            | "if-exists"
-            | "if-not-exists"
-            | "if-set"
-            | "if-not-set"
-            | "if-version"
-            | "if-not-version"
-            | "if-bumped"
-            | "if-not-bumped"
-            | "if-patch"
-            | "if-minor"
-            | "if-major"
-            | "if-pre"
-            | "if-release"
-            | "if-not-patch"
-            | "if-not-minor"
-            | "if-not-major"
-            | "if-not-pre"
-            | "if-not-release"
-            | "switch"
-            | "case"
-            | "default"
-    )
 }
 
 fn is_set_capture_args(name: &str, args: &str) -> bool {

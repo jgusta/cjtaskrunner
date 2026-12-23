@@ -11,6 +11,7 @@ include!("execution/nested_task_cycle_reports_inner_call_chain.rs");
 include!("execution/shared_await_tasks_run_once.rs");
 include!("execution/set_is_internal_until_exported.rs");
 include!("execution/semicolons_split_same_level_expressions.rs");
+include!("execution/semicolons_open_inline_block_bodies.rs");
 include!("execution/echo_clean_stop_and_status_chains.rs");
 include!("execution/clean_cannot_remove_scope_base_or_parent_directories.rs");
 include!("execution/set_block_capture_requires_colon.rs");
